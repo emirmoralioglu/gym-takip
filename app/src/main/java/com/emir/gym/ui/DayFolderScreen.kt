@@ -2,6 +2,7 @@ package com.emir.gym.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -203,6 +205,7 @@ private fun WeightPlan(
     val custom by vm.customExercises.collectAsState()
     var picking by remember { mutableStateOf(false) }
     var confirmFill by remember { mutableStateOf<LocalDate?>(null) }
+    var confirmRemove by remember { mutableStateOf<Pair<RowKey, PlanExercise>?>(null) }
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val noSource = stringResource(R.string.screens_fill_none)
@@ -261,10 +264,20 @@ private fun WeightPlan(
                     )
                     Spacer(Modifier.height(8.dp))
                 }
-                if (sets.isNotEmpty()) SetRowHeader()
+                // Ekstra (plan set sayisinin otesindeki) satirlarda sil dugmesi; plan setlerinde yok.
+                val bulkN = FolderLogic.bulkSets(entries, pe.name, epochDay)
+                val hasExtra = sets.keys.any { FolderLogic.isExtraRow(it.index, pe.sets, bulkN) }
+                if (sets.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SetRowHeader(Modifier.weight(1f))
+                        if (hasExtra) Spacer(Modifier.width(RemoveSlot))
+                    }
+                }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     sets.forEach { (key, st) ->
+                      Row(verticalAlignment = Alignment.CenterVertically) {
                         SetRow(
+                            modifier = Modifier.weight(1f),
                             setNumber = key.index + 1,
                             kg = st.kg,
                             onKgChange = { vm.editRow(key, pe, it, st.reps) },
@@ -274,6 +287,16 @@ private fun WeightPlan(
                             onDoneChange = { vm.toggleSet(key, pe, it) },
                             kgHint = hint,
                         )
+                        if (hasExtra) {
+                            Box(Modifier.width(RemoveSlot), contentAlignment = Alignment.Center) {
+                                if (FolderLogic.isExtraRow(key.index, pe.sets, bulkN)) {
+                                    IconButton(onClick = { if (st.done) confirmRemove = key to pe else vm.removeExtraSet(key, pe) }) {
+                                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.fix_set_remove))
+                                    }
+                                }
+                            }
+                        }
+                      }
                     }
                 }
                 TextButton(onClick = { vm.addExtraSet(pe, epochDay) }) {
@@ -298,6 +321,15 @@ private fun WeightPlan(
             onDismiss = { picking = false },
         )
     }
+    confirmRemove?.let { (key, pe) ->
+        ConfirmDialog(
+            title = stringResource(R.string.fix_set_remove_title),
+            text = stringResource(R.string.fix_set_remove_text),
+            confirmLabel = stringResource(R.string.screens_delete),
+            onConfirm = { confirmRemove = null; vm.removeExtraSet(key, pe) },
+            onDismiss = { confirmRemove = null },
+        )
+    }
     confirmFill?.let { src ->
         ConfirmDialog(
             title = stringResource(R.string.screens_fill_confirm_title),
@@ -309,3 +341,6 @@ private fun WeightPlan(
         )
     }
 }
+
+/** Ekstra set satirinin sil dugmesi icin ayrilan genislik (baslik hizasi icin). */
+private val RemoveSlot = 48.dp

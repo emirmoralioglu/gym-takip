@@ -70,6 +70,9 @@ fun SettingsScreen(vm: GymViewModel, modifier: Modifier = Modifier, onOpenAssist
         WaterGoalCard(vm, goals.waterMl)
         CalorieGoalCard(vm, goals.calories)
 
+        SectionHeader(stringResource(R.string.fix_notif_section))
+        NotificationSettingsCard()
+
         SectionHeader(stringResource(R.string.asst_entry_section))
         AssistantSettingsEntry(vm, onOpenAssistantSettings)
     }

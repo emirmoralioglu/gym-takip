@@ -18,6 +18,8 @@ import com.emir.gym.data.RestTimer
 import com.emir.gym.data.SettingsStore
 import com.emir.gym.data.WaterLog
 import com.emir.gym.data.WorkoutEntry
+import com.emir.gym.rest.RestAlarm
+import com.emir.gym.rest.RestNotifier
 import com.emir.gym.ui.FolderLogic
 import com.emir.gym.ui.RowKey
 import com.emir.gym.ui.RowState
@@ -98,8 +100,14 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
         if (saved > System.currentTimeMillis()) {
             restTotalSeconds.value = ((saved - System.currentTimeMillis() + 999) / 1000).toInt()
             scheduleRest(saved)
-        } else prefs.edit().remove(KEY_END).apply()
+        } else {
+            prefs.edit().remove(KEY_END).apply()
+            RestAlarm.sync(getApplication(), null) // suresi gecmis sayacin artik alarmi kalmasin
+        }
     }
+
+    /** Sayac her baslatildiginda artar (ilk sayacta bildirim izni istemek icin; yeniden aciliste artmaz). */
+    val restStarts = MutableStateFlow(0)
 
     fun save(entry: WorkoutEntry) {
         // Rekor kontrolu kayit oncesi liste ile; yalnizca yazma basarili olursa gosterilir.
@@ -162,6 +170,69 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Silme/yeniden numaralandirma suren (planId, epochDay) kapsamlari: bu sirada isaretleme yapilmaz. */
+    private val busyScopes = mutableSetOf<Pair<Long, Long>>()
+
+    /**
+     * Plan set sayisinin otesindeki (ekstra) satiri siler; kalan satirlar yeniden numaralanir.
+     * Isaretsiz satir dogrudan kalkar. Isaretli satirda bagli tek setlik kayit toggleSet(done=false) ile ayni
+     * guvenlik kaliniyla (deletedIds, bekleyen duzenlemeyi cancelAndJoin) silinir; toplu kayit asla silinmez.
+     * Plan satirlari silinmez.
+     */
+    fun removeExtraSet(key: RowKey, plan: PlanExercise) {
+        val scope = key.planId to key.epochDay
+        val all = entries.value
+        val bulk = all?.let { FolderLogic.bulkSets(it, plan.name, key.epochDay) } ?: 0
+        if (!FolderLogic.isExtraRow(key.index, plan.sets, bulk)) return
+        if (scope in busyScopes || pendingRows.any { it.planId == key.planId && it.epochDay == key.epochDay }) {
+            error.value = getApplication<Application>().getString(R.string.fix_set_busy)
+            return
+        }
+        val row = setRows.value[key]
+        if (row?.done == true && all == null) { error.value = getApplication<Application>().getString(R.string.fix_set_not_loaded); return }
+        when (val d = FolderLogic.removeDecision(row, all, key.epochDay, plan)) {
+            FolderLogic.RemoveDecision.Missing -> Unit
+            FolderLogic.RemoveDecision.NotLoaded -> error.value = getApplication<Application>().getString(R.string.fix_set_not_loaded)
+            FolderLogic.RemoveDecision.NotSingle -> {
+                // Toplu kayit asla silinmez; satirin baglantisi da elle koparilmaz.
+                error.value = getApplication<Application>().getString(R.string.fix_set_not_single)
+            }
+            FolderLogic.RemoveDecision.RowOnly -> dropRow(key)
+            is FolderLogic.RemoveDecision.DeleteEntryAndRow -> {
+                val id = d.entry.id
+                val pendingEdit = editJobs.remove(key)
+                deletedIds += id
+                pendingRows += key
+                busyScopes += scope
+                viewModelScope.launch {
+                    try {
+                        pendingEdit?.cancelAndJoin()
+                        dao.delete(d.entry)
+                        dropRow(key)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        deletedIds -= id
+                        throw e
+                    } catch (e: Exception) {
+                        deletedIds -= id
+                        error.value = "Silinemedi: ${e.message ?: "bilinmeyen hata"}"
+                    } finally {
+                        pendingRows -= key
+                        busyScopes -= scope
+                        lastSync?.let { (dt, p) -> syncRows(dt, p) }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Satiri kaldirir, sonraki satirlari kaydirir; bekleyen duzenleme anahtarlari da ayni kaydirmayi alir. */
+    private fun dropRow(key: RowKey) {
+        val shifted = editJobs.entries.mapNotNull { (k, j) -> FolderLogic.shiftedKey(k, key)?.let { it to j } }
+        editJobs.clear()
+        editJobs.putAll(shifted)
+        setRows.update { FolderLogic.removeRow(it, key) }
+    }
+
     /** Set satirinin metnini degistirir; set tamamsa kisa bir bekleyisten sonra kaydi gunceller. */
     fun editRow(key: RowKey, plan: PlanExercise, kg: String, reps: String) {
         val row = setRows.value[key] ?: return
@@ -173,15 +244,18 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
             delay(EDIT_DEBOUNCE_MS)
             try {
                 // Bekleme sirasinda geri alindi/silindiyse ya da satirin baglantisi degistiyse hicbir sey yazilmaz.
-                if (id in deletedIds || setRows.value[key]?.entryId != id) return@launch
+                // Baska bir satir silinip siralar kaydiysa satir kayit kimliginden yeniden bulunur.
+                val rowKey = setRows.value.entries.firstOrNull { it.value.entryId == id && it.key.planId == key.planId && it.key.epochDay == key.epochDay }?.key
+                    ?: return@launch
+                if (id in deletedIds) return@launch
                 val old = entries.value?.firstOrNull { it.id == id }
-                when (val r = FolderLogic.editedEntry(old, key.epochDay, plan, next)) {
+                when (val r = FolderLogic.editedEntry(old, rowKey.epochDay, plan, next)) {
                     is FormResult.Error -> {
                         error.value = r.message
                         // Gecersiz metin satirda kalmasin: kayittaki degere geri don.
-                        if (old != null && FolderLogic.isBoundTo(old, key.epochDay, plan)) {
+                        if (old != null && FolderLogic.isBoundTo(old, rowKey.epochDay, plan)) {
                             setRows.update { m ->
-                                if (m[key]?.entryId == id) m + (key to RowState(FolderLogic.kgText(old.weightKg), old.reps.toString(), id)) else m
+                                if (m[rowKey]?.entryId == id) m + (rowKey to RowState(FolderLogic.kgText(old.weightKg), old.reps.toString(), id)) else m
                             }
                         }
                     }
@@ -209,7 +283,7 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
     /** Seti isaretler (kayit yazar, dinlenme sayacini baslatir) ya da geri alir (kaydi siler). */
     fun toggleSet(key: RowKey, plan: PlanExercise, done: Boolean) {
         val row = setRows.value[key] ?: return
-        if (key in pendingRows) return
+        if (key in pendingRows || (key.planId to key.epochDay) in busyScopes) return
         if (done) {
             if (row.done) return
             val hint = entries.value?.let { FolderLogic.lastKg(plan.name, it, key.epochDay) }
@@ -325,6 +399,7 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
         val end = System.currentTimeMillis() + seconds * 1000L
         prefs.edit().putLong(KEY_END, end).apply()
         scheduleRest(end)
+        restStarts.value += 1
     }
 
     fun cancelRest() {
@@ -332,6 +407,7 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
         restEndAt.value = null
         restPausedLeftMs.value = null
         prefs.edit().remove(KEY_END).apply()
+        RestAlarm.sync(getApplication(), null)
     }
 
     fun pauseRest() {
@@ -340,6 +416,7 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
         restJob?.cancel()
         restEndAt.value = null
         prefs.edit().remove(KEY_END).apply()
+        RestAlarm.sync(getApplication(), null)
     }
 
     fun resumeRest() {
@@ -367,10 +444,15 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
     private fun scheduleRest(end: Long) {
         restJob?.cancel()
         restEndAt.value = end
+        // Arka planda (uygulama kapaliyken) bitis alarmi; ekleme/devam/yeniden aciliste yeni bitisle degisir.
+        RestAlarm.sync(getApplication(), end)
         restJob = viewModelScope.launch {
             // Sistem uykudayken gecikme uzayabilir; bitis her seferinde saatle yeniden olculur.
             while (System.currentTimeMillis() < end) delay(maxOf(50L, minOf(1000L, end - System.currentTimeMillis())))
-            RestTimer.vibrate(getApplication())
+            // Bitisi alarm ile bu dongu arasinda yalnizca biri sahiplenir: cift titresim olmaz.
+            val mine = RestAlarm.claim(getApplication(), end)
+            RestAlarm.sync(getApplication(), null)
+            if (mine) RestNotifier.fire(getApplication())
             restEndAt.value = null
             prefs.edit().remove(KEY_END).apply()
             error.value = "Dinlenme bitti"

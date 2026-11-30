@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fix_notif_channel_name">Dinlenme sayacı</string>
+    <string name="fix_notif_channel_desc">Dinlenme süresi bitince titreşim ve bildirim</string>
+    <string name="fix_notif_title">Dinlenme bitti</string>
+    <string name="fix_notif_text">Sıradaki sete geç</string>
+    <string name="fix_notif_section">Bildirimler</string>
+    <string name="fix_notif_row_title">Dinlenme bildirimi</string>
+    <string name="fix_notif_on">Açık</string>
+    <string name="fix_notif_off">Kapalı</string>
+    <string name="fix_notif_enable">Bildirimleri aç</string>
+    <string name="fix_notif_open_settings">Bildirim ayarlarını aç</string>
+    <string name="fix_notif_hint">Bildirim kapalı: uygulamadan çıkınca dinlenme bitişi haber verilmez.</string>
+    <string name="fix_notif_battery">Telefon pil tasarrufu uygulamayı kısıtlıyorsa Ayarlar > Pil\'den Spor Günlüğü\'nü kısıtlamasız yap.</string>
+    <string name="fix_set_remove">Seti sil</string>
+    <string name="fix_set_remove_title">Set silinsin mi?</string>
+    <string name="fix_set_remove_text">Bu set kaydedilmiş. Silersen bağlı kayıt da silinir.</string>
+    <string name="fix_set_busy">Bir işlem sürüyor; tekrar dene</string>
+    <string name="fix_set_not_loaded">Kayıtlar henüz yüklenmedi; tekrar dene</string>
+    <string name="fix_set_not_single">Bu kayıt artık tek set değil; silinmedi. Geçmiş bölümünden düzenle</string>
+</resources>
