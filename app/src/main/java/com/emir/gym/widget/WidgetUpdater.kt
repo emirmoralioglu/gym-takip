@@ -14,6 +14,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Widget'i yenilemenin tek kapisi: veri yazan yollar [requestUpdate] cagirir (kisa sure biriktirilir). */
@@ -24,6 +26,8 @@ object WidgetUpdater {
     const val ACTION_REFRESH = "com.emir.gym.WIDGET_REFRESH"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Her yenileme istegiyle artar; acik widget oturumlari durumunu bundan yeniden yukler. */
+    val ticks = MutableStateFlow(0)
     private val pending = AtomicBoolean(false)
 
     /** Arayuzu yavaslatmaz: arka planda, art arda cagrilari tek guncellemede birlestirir. */
@@ -40,6 +44,7 @@ object WidgetUpdater {
     /** Yerlestirilmis tum widget'lari hemen yeniler; hata yutulur ama gunluge yazilir. */
     suspend fun updateNow(context: Context) {
         try {
+            ticks.update { it + 1 } // acik Glance oturumlari bu sayactan yeniden okur
             GymWidget().updateAll(context.applicationContext)
         } catch (e: CancellationException) {
             throw e

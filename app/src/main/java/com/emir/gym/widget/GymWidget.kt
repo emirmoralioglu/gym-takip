@@ -6,6 +6,9 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -59,7 +62,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.launch
 
 private val Ink = Color(0xFFF4F4F5)
@@ -76,9 +81,17 @@ class GymWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(SMALL, MEDIUM))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val state = WidgetData.load(context)
-        WidgetUpdater.scheduleNext(context, state?.restEndAtMs)
-        provideContent { WidgetContent(state) }
+        val first = WidgetData.load(context)
+        WidgetUpdater.scheduleNext(context, first?.restEndAtMs)
+        provideContent {
+            // Glance oturumu acikken provideGlance yeniden calismaz: durum, yenileme sayacindan akar.
+            val state by remember {
+                WidgetUpdater.ticks.drop(1).mapLatest {
+                    WidgetData.load(context).also { WidgetUpdater.scheduleNext(context, it?.restEndAtMs) }
+                }
+            }.collectAsState(first)
+            WidgetContent(state)
+        }
     }
 }
 
