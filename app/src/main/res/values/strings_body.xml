@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="body_chip">Vücut</string>
+
+    <!-- Profil kartı (Ayarlar) -->
+    <string name="body_profile_section">Profil</string>
+    <string name="body_profile_title">Boy, yaş, cinsiyet</string>
+    <string name="body_profile_info">VKİ ve yağ oranı tahmini için kullanılır. Boş bırakabilirsin.</string>
+    <string name="body_height_field">Boy</string>
+    <string name="body_age_field">Yaş</string>
+    <string name="body_unit_cm">cm</string>
+    <string name="body_unit_years">yaş</string>
+    <string name="body_sex_male">Erkek</string>
+    <string name="body_sex_female">Kadın</string>
+    <string name="body_sex_label">Cinsiyet</string>
+    <string name="body_height_invalid">Boy 100 ile 250 cm arasında olmalı.</string>
+    <string name="body_age_invalid">Yaş 14 ile 100 arasında olmalı.</string>
+
+    <!-- Kilo, VKİ -->
+    <string name="body_weight_title">Kilo</string>
+    <string name="body_weight_last">Son: %1$s kg</string>
+    <string name="body_weight_none">Kilo yok. Ayarlar sayfasından tartı ekle ya da kilo gir.</string>
+    <string name="body_bmi_title">Vücut kitle endeksi (VKİ)</string>
+    <string name="body_bmi_need_profile">Ayarlar &gt; Profil\'de boyunu gir.</string>
+    <string name="body_bmi_need_weight">VKİ için kilo gerekli: Ayarlar sayfasından tartı ekle.</string>
+    <string name="body_bmi_note">Kas kütlesi yüksek kişilerde VKİ yanıltıcı olabilir.</string>
+    <string name="body_bmi_low">Düşük kilolu</string>
+    <string name="body_bmi_normal">Normal</string>
+    <string name="body_bmi_over">Fazla kilolu</string>
+    <string name="body_bmi_obese">Obez</string>
+
+    <!-- Yağ oranı -->
+    <string name="body_fat_title">Vücut yağ oranı (tahmin)</string>
+    <string name="body_fat_navy">ABD Donanması</string>
+    <string name="body_fat_deurenberg">Deurenberg</string>
+    <string name="body_fat_value">%%%1$s</string>
+    <string name="body_fat_failed">hesaplanamadı</string>
+    <string name="body_fat_note">Tahmindir, ±3–5 puan sapabilir. Ölçümü her seferinde aynı koşulda yap. Tıbbi tavsiye değildir.</string>
+    <string name="body_fat_need_profile">Ayarlar &gt; Profil\'de boy, yaş ve cinsiyet gir.</string>
+    <string name="body_fat_need_measure">Donanma yöntemi için aşağıdan \"Ölçü ekle\".</string>
+    <string name="body_fat_need_hip">Kadınlarda kalça ölçüsü de gerekli.</string>
+    <string name="body_fat_chart">Yağ oranı (Donanma)</string>
+    <string name="body_fat_chart_empty_title">Yağ grafiği için en az 2 ölçü gerek</string>
+    <string name="body_fat_chart_empty_msg">Farklı günlerde ölçü ekle; profilde boy ve cinsiyet dolu olmalı.</string>
+
+    <!-- Ölçü formu ve geçmiş -->
+    <string name="body_measure_title">Ölçü ekle</string>
+    <string name="body_measure_info">Bel göbek hizasından, boyun gırtlağın altından ölçülür. Aynı gün yeniden kaydedersen öncekinin üstüne yazılır.</string>
+    <string name="body_waist_field">Bel</string>
+    <string name="body_neck_field">Boyun</string>
+    <string name="body_hip_field">Kalça</string>
+    <string name="body_hip_field_optional">Kalça (isteğe bağlı)</string>
+    <string name="body_date_field">Tarih</string>
+    <string name="body_pick_date">Tarih seç</string>
+    <string name="body_measure_add">Ölçüyü kaydet</string>
+    <string name="body_measure_saved">Ölçü kaydedildi</string>
+    <string name="body_waist_invalid">Bel 40 ile 250 cm arasında olmalı.</string>
+    <string name="body_neck_invalid">Boyun 20 ile 70 cm arasında olmalı.</string>
+    <string name="body_hip_invalid">Kalça 50 ile 250 cm arasında olmalı.</string>
+    <string name="body_history_title">Ölçü geçmişi</string>
+    <string name="body_history_row">Bel %1$s · Boyun %2$s</string>
+    <string name="body_history_hip"> · Kalça %1$s</string>
+    <string name="body_history_cm">%1$s cm</string>
+    <string name="body_delete_title">Ölçü silinsin mi?</string>
+    <string name="body_delete_text">%1$s tarihli ölçü silinecek.</string>
+</resources>

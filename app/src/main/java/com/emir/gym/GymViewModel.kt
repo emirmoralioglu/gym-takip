@@ -65,6 +65,9 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
     val waterLogs: StateFlow<List<WaterLog>> = trackingDao.observeWater().hot(emptyList())
     val bodyWeights: StateFlow<List<BodyWeight>> = trackingDao.observeBodyWeights().hot(emptyList())
     val goals: StateFlow<NutritionGoals> = settingsStore.goals
+    val profile: StateFlow<com.emir.gym.data.BodyProfile> = settingsStore.profile
+    private val bodyDao = AppDatabase.get(app).bodyMeasurementDao()
+    val measurements: StateFlow<List<com.emir.gym.data.BodyMeasurement>> = bodyDao.observeAll().hot(emptyList())
 
     /** Ogun ve su akislari ilk verisini verdi mi (bos liste ile "henuz yuklenmedi" ayrimi). */
     val nutritionReady: StateFlow<Boolean> =
@@ -287,6 +290,13 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
     fun setProteinRange(min: Double, max: Double) = report(settingsStore.setProteinRange(min, max), "Geçersiz protein aralığı")
     fun setWaterGoal(ml: Int) = report(settingsStore.setWaterGoal(ml), "Geçersiz su hedefi")
     fun setCalorieGoal(kcal: Int?) = report(settingsStore.setCalorieGoal(kcal), "Geçersiz kalori hedefi")
+
+    fun setProfile(p: com.emir.gym.data.BodyProfile) = report(settingsStore.setProfile(p), "Geçersiz profil")
+    fun saveMeasurement(m: com.emir.gym.data.BodyMeasurement) {
+        if (!com.emir.gym.data.BodyLogic.validMeasurement(m)) { error.value = "Geçersiz ölçü"; return }
+        run("Ölçü kaydedilemedi") { bodyDao.upsert(m) }
+    }
+    fun deleteMeasurement(m: com.emir.gym.data.BodyMeasurement) = run("Ölçü silinemedi") { bodyDao.delete(m) }
 
     private fun report(ok: Boolean, msg: String): Boolean { if (!ok) error.value = msg; return ok }
 

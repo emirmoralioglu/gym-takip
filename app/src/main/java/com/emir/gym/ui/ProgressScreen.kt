@@ -53,12 +53,15 @@ fun ProgressScreen(vm: GymViewModel, modifier: Modifier = Modifier) {
             return@ScreenColumn
         }
         ChipRow(
-            listOf(stringResource(R.string.progress_records), stringResource(R.string.progress_chart)),
+            listOf(stringResource(R.string.progress_records), stringResource(R.string.progress_chart), stringResource(R.string.body_chip)),
             selectedIndex = section,
             onSelect = { section = it },
         )
-        if (section == 0) RecordsSection(list) { name -> selected = name; section = 1 }
-        else ChartSection(list, selected) { selected = it }
+        when (section) {
+            0 -> RecordsSection(list) { name -> selected = name; section = 1 }
+            1 -> ChartSection(list, selected) { selected = it }
+            else -> BodySection(vm)
+        }
     }
 }
 
