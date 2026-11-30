@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,8 +78,8 @@ fun rememberNotifAccess(): NotifAccess {
 /** Sayac kartinin altindaki tek satir ipucu + ayar dugmesi (bildirim kapaliyken). */
 @Composable
 fun NotifHint(access: NotifAccess, modifier: Modifier = Modifier) {
-    AppCard(modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.fix_notif_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    AppCard(modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 0.dp)) {
+        Text(stringResource(R.string.fix_notif_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 8.dp))
         TextButton(onClick = access.openSettings) {
             Text(stringResource(R.string.fix_notif_open_settings), color = GymTheme.colors.accent)
         }
