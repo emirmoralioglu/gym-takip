@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="workout_channel_name">Antrenman modu</string>
+    <string name="workout_channel_desc">Antrenman sırasında kilit ekranından set işaretleme ve dinlenme kontrolü.</string>
+    <string name="workout_generic_title">Antrenman devam ediyor</string>
+    <string name="workout_set_title">%1$s · Set %2$d/%3$d</string>
+    <string name="workout_kg_reps">%1$s kg × %2$d</string>
+    <string name="workout_kg_unknown">Ağırlığı uygulamada gir</string>
+    <string name="workout_rest_title">Dinlenme</string>
+    <string name="workout_rest_next">Sıradaki: %1$s · Set %2$d/%3$d · %4$s</string>
+    <string name="workout_all_done_title">Antrenman tamam</string>
+    <string name="workout_all_done_text">Tüm hareketler bitti</string>
+    <string name="workout_no_moves">Bugün için hareket yok</string>
+    <string name="workout_action_set_done">✓ Set tamam</string>
+    <string name="workout_action_skip">Hareketi atla</string>
+    <string name="workout_action_add30">+30 sn</string>
+    <string name="workout_action_finish">Bitir</string>
+    <string name="workout_action_open">Uygulamayı aç</string>
+    <string name="workout_record_note">Yeni rekor: %1$s</string>
+    <string name="workout_save_failed">Kaydedilemedi, uygulamada dene</string>
+
+    <string name="workout_start">Antrenmanı başlat</string>
+    <string name="workout_finish">Antrenmanı bitir</string>
+    <string name="workout_active_hint">Antrenman modu açık: setleri bildirimden işaretleyebilirsin.</string>
+
+    <string name="workout_lock_title">Kilit ekranında hareket adını göster</string>
+    <string name="workout_lock_note">Açıkken kilit ekranında hareket adı görünür ve setleri kilidi açmadan işaretleyebilirsin. Kilit ekranında kontrolün çalışması için bu ayarın açık olması gerekir; kapalıyken kilit ekranında yalnızca \"Antrenman devam ediyor\" yazar.</string>
+</resources>

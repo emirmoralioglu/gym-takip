@@ -102,6 +102,47 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
         onDone = { error.value = "Dinlenme bitti" },
     )
 
+    // Antrenman modu: bildirimden gelen baslat/+30 canli sayaca gitsin (iki ayri sayac olmasin).
+    init { com.emir.gym.workout.RestBridge.controller = rest }
+
+    override fun onCleared() {
+        if (com.emir.gym.workout.RestBridge.controller === rest) com.emir.gym.workout.RestBridge.controller = null
+        super.onCleared()
+    }
+
+    // Antrenman modu bildirimi: kayit (uygulamadan isaretleme/geri alma/ekstra set silme/Gecmis duzenleme) ya da
+    // dinlenme degisince tek noktadan yenilenir; oturum yoksa hicbir sey yapmaz.
+    init {
+        viewModelScope.launch {
+            @OptIn(kotlinx.coroutines.FlowPreview::class)
+            kotlinx.coroutines.flow.combine(dao.observeAll(), rest.endAt) { a, b -> a.size to b }
+                .debounce(300)
+                .collect {
+                    try { com.emir.gym.workout.WorkoutActions.syncFromApp(app) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+                }
+        }
+    }
+
+    /** Antrenman modu (kilit ekrani bildirimi): baslat / bitir. */
+    fun startWorkout(weekday: Int) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try { com.emir.gym.workout.WorkoutActions.start(getApplication(), weekday) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error.value = "Antrenman başlatılamadı: ${e.message ?: "bilinmeyen hata"}" }
+        }
+    }
+
+    /** Bildirimi yeniden hesaplayip gosterir (ayar degisti / izin verildi). */
+    fun refreshWorkout() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try { com.emir.gym.workout.WorkoutActions.syncFromApp(getApplication()) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+        }
+    }
+
+    fun finishWorkout() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try { com.emir.gym.workout.WorkoutActions.finish(getApplication()) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { error.value = "Antrenman bitirilemedi: ${e.message ?: "bilinmeyen hata"}" }
+        }
+    }
+
     // Widget: veri ya da ayar degisince tek noktadan yenile (yazma yollarina tek tek cagri eklenmez).
     init {
         viewModelScope.launch {
