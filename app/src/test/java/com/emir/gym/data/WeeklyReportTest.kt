@@ -49,6 +49,21 @@ class WeeklyReportTest {
         assertEquals(100, r.tonnageDeltaPct)
     }
 
+    @Test fun mealWaterWeightActivityBoundaries() {
+        val r = report(
+            meals = listOf(meal(s - 1, 500.0), meal(s, 100.0), meal(s + 6, 120.0), meal(s + 7, 900.0)),
+            water = listOf(WaterLog(1, s - 1, 9000), WaterLog(2, s + 6, 2000), WaterLog(3, s + 7, 9000)),
+            weights = listOf(BodyWeight(s - 1, 99.0), BodyWeight(s, 80.0), BodyWeight(s + 6, 79.0), BodyWeight(s + 7, 50.0)),
+            acts = listOf(ActivityLog(1, s + 6, ActivityType.SAUNA, 10), ActivityLog(2, s + 7, ActivityType.SAUNA, 50)),
+        )
+        assertEquals(110.0, r.proteinAvgG!!, 1e-9)
+        assertEquals(2, r.proteinDays)
+        assertEquals(2000, r.waterAvgMl)
+        assertEquals(1, r.waterDays)
+        assertEquals(-1.0, r.weightChangeKg!!, 1e-9)
+        assertEquals(10, r.saunaMinutes)
+    }
+
     @Test fun proteinAveragesOnlyDaysWithMeals() {
         val r = report(meals = listOf(meal(s, 100.0, 2000), meal(s, 20.0, 400), meal(s + 2, 140.0, 2600)))
         assertEquals(130.0, r.proteinAvgG!!, 1e-9) // (120 + 140) / 2, 7'ye bolunmez
