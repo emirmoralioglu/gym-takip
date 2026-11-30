@@ -25,6 +25,8 @@ object ReminderNotifier {
     const val EXTRA_NAV = "nav"
     const val NAV_NUTRITION = "nutrition"
     const val NAV_REPORT = "report"
+    /** Widget: "day:<hafta gunu 1..7>" gun klasorunu acar. */
+    const val NAV_DAY_PREFIX = "day:"
 
     private const val TAG = "ReminderNotifier"
 

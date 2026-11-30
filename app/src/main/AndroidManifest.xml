@@ -39,6 +39,14 @@
             </intent-filter>
         </receiver>
 
+        <!-- Ana ekran widget'i (Glance). Disariya acik olmak appwidget icin gerekli; yalniz APPWIDGET_UPDATE filtresi. -->
+        <receiver android:name=".widget.GymWidgetReceiver" android:exported="true" android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/gym_widget_info" />
+        </receiver>
+
         <!-- Asistan: kamera fotografi icin gecici dosya paylasimi (yalniz cacheDir/camera). -->
         <provider
             android:name="androidx.core.content.FileProvider"

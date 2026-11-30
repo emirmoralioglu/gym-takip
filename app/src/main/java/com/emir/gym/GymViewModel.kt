@@ -37,6 +37,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -99,6 +101,20 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
         fire = { RestNotifier.fire(app) },
         onDone = { error.value = "Dinlenme bitti" },
     )
+
+    // Widget: veri ya da ayar degisince tek noktadan yenile (yazma yollarina tek tek cagri eklenmez).
+    init {
+        viewModelScope.launch {
+            @OptIn(kotlinx.coroutines.FlowPreview::class)
+            kotlinx.coroutines.flow.combine(
+                listOf(
+                    dao.observeAll(), planDao.observeDays(), planDao.observeExercises(),
+                    trackingDao.observeActivities(), trackingDao.observeMeals(), trackingDao.observeWater(),
+                    trackingDao.observeBodyWeights(), goals, settingsStore.reminders, rest.endAt,
+                ),
+            ) { it.size }.drop(1).debounce(400).collect { com.emir.gym.widget.WidgetUpdater.requestUpdate(app) }
+        }
+    }
 
     /** Dinlenme bitis zamani (System.currentTimeMillis); null = sayac yok. */
     val restEndAt: StateFlow<Long?> get() = rest.endAt

@@ -88,7 +88,11 @@ suspend fun confirmEditedWith(
 }
 
 /** Asistanin veritabani katmani: sohbet, oneriler, okuma verisi. */
-class AssistantRepository(private val db: AppDatabase, private val goals: () -> NutritionGoals) {
+class AssistantRepository(
+    private val db: AppDatabase,
+    private val goals: () -> NutritionGoals,
+    private val creatine: () -> Boolean = { false },
+) {
     val chat: ChatStore = RoomChatStore(db.chatDao())
     val actions: ActionStore = RoomActionStore(db)
     private val writer = TrackingRecordWriter(db.trackingDao())
@@ -108,6 +112,7 @@ class AssistantRepository(private val db: AppDatabase, private val goals: () -> 
             water = tracking.observeWater().first(),
             weights = tracking.observeBodyWeights().first(),
             goals = goals(),
+            creatine = creatine(),
         )
     }
 
