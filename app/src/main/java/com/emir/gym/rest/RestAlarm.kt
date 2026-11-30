@@ -62,18 +62,21 @@ object RestAlarm {
         }
     }
 
-    /**
-     * Bitisi sahiplenir: kayitli bitis ayniysa kaydi siler ve true doner (yalnizca bir taraf bildirir).
-     * Uygulamanin kendi sayaci ile alarm ayni anda gelse bile titresim bir kez olur.
-     */
-    @Synchronized
-    fun claim(ctx: Context, endAtMs: Long): Boolean {
-        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val stored = if (p.contains(KEY_END)) p.getLong(KEY_END, 0L) else null
-        if (!RestAlarmLogic.mayFire(stored, endAtMs)) return false
-        p.edit().remove(KEY_END).commit()
-        return true
-    }
+    /** Bitisi sahiplenir (bkz. RestAlarmLogic.claim). */
+    fun claim(ctx: Context, endAtMs: Long): Boolean = RestAlarmLogic.claim(PrefsEndStore(ctx), endAtMs)
+}
+
+/** Kayitli bitis zamani SharedPreferences'ta. */
+class PrefsEndStore(ctx: Context) : EndStore {
+    private val p = ctx.getSharedPreferences(RestAlarm.PREFS, Context.MODE_PRIVATE)
+    override fun get(): Long? = if (p.contains(RestAlarm.KEY_END)) p.getLong(RestAlarm.KEY_END, 0L) else null
+    override fun put(ms: Long) { p.edit().putLong(RestAlarm.KEY_END, ms).apply() }
+    override fun clear() { p.edit().remove(RestAlarm.KEY_END).commit() }
+}
+
+/** AlarmManager tabanli zamanlayici. */
+class SystemAlarmScheduler(private val ctx: Context) : AlarmScheduler {
+    override fun sync(endAtMs: Long?) = RestAlarm.sync(ctx, endAtMs)
 }
 
 /** Alarm gelince (uygulama kapali olsa da) dinlenme bitisini bildirir. */
@@ -130,8 +133,12 @@ object RestNotifier {
      * kullanimli titresim yapilir. Boylece her durumda tek titresim olur.
      */
     fun fire(ctx: Context) {
-        if (AppForeground.visible) { RestTimer.vibrate(ctx); return }
-        if (!post(ctx)) RestTimer.vibrateAsAlarm(ctx)
+        RestAlarmLogic.deliver(
+            foreground = AppForeground.visible,
+            post = { post(ctx) },
+            vibrate = { RestTimer.vibrate(ctx) },
+            vibrateAlarm = { RestTimer.vibrateAsAlarm(ctx) },
+        )
     }
 
     private fun post(ctx: Context): Boolean {

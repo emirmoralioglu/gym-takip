@@ -205,7 +205,7 @@ private fun WeightPlan(
     val custom by vm.customExercises.collectAsState()
     var picking by remember { mutableStateOf(false) }
     var confirmFill by remember { mutableStateOf<LocalDate?>(null) }
-    var confirmRemove by remember { mutableStateOf<Pair<RowKey, PlanExercise>?>(null) }
+    var confirmRemove by remember { mutableStateOf<Triple<RowKey, PlanExercise, Long?>?>(null) }
 
     val context = androidx.compose.ui.platform.LocalContext.current
     val noSource = stringResource(R.string.screens_fill_none)
@@ -290,7 +290,7 @@ private fun WeightPlan(
                         if (hasExtra) {
                             Box(Modifier.width(RemoveSlot), contentAlignment = Alignment.Center) {
                                 if (FolderLogic.isExtraRow(key.index, pe.sets, bulkN)) {
-                                    IconButton(onClick = { if (st.done) confirmRemove = key to pe else vm.removeExtraSet(key, pe) }) {
+                                    IconButton(onClick = { if (st.done) confirmRemove = Triple(key, pe, st.entryId) else vm.removeExtraSet(key, pe, st.entryId) }) {
                                         Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.fix_set_remove))
                                     }
                                 }
@@ -321,12 +321,12 @@ private fun WeightPlan(
             onDismiss = { picking = false },
         )
     }
-    confirmRemove?.let { (key, pe) ->
+    confirmRemove?.let { (key, pe, expectedId) ->
         ConfirmDialog(
             title = stringResource(R.string.fix_set_remove_title),
             text = stringResource(R.string.fix_set_remove_text),
             confirmLabel = stringResource(R.string.screens_delete),
-            onConfirm = { confirmRemove = null; vm.removeExtraSet(key, pe) },
+            onConfirm = { confirmRemove = null; vm.removeExtraSet(key, pe, expectedId) },
             onDismiss = { confirmRemove = null },
         )
     }

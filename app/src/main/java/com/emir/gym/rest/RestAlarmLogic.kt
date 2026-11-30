@@ -26,6 +26,22 @@ object RestAlarmLogic {
      */
     fun mayFire(storedEndMs: Long?, endAtMs: Long): Boolean = storedEndMs != null && storedEndMs == endAtMs
 
+    private val lock = Any()
+
+    /** Bitisi sahiplenir: kayitli bitis aynıysa kaydi siler ve true doner (alarm ile uygulama arasinda tek taraf). */
+    fun claim(store: EndStore, endAtMs: Long): Boolean = synchronized(lock) {
+        if (!mayFire(store.get(), endAtMs)) false else { store.clear(); true }
+    }
+
+    /**
+     * Bitis bildirimi: uygulama ekrandaysa yalnizca titresim; degilse bildirim gosterilir (kanal titresimi
+     * sistemce calar), gosterilemezse (izin yok/engelli) USAGE_ALARM yedek titresimi. Her durumda tek titresim.
+     */
+    fun deliver(foreground: Boolean, post: () -> Boolean, vibrate: () -> Unit, vibrateAlarm: () -> Unit) {
+        if (foreground) { vibrate(); return }
+        if (!post()) vibrateAlarm()
+    }
+
     /**
      * Bildirim izni akisi: izin zaten varsa hicbir sey; Android 13+ ta daha once sorulmadiysa sor;
      * aksi halde (sorulmus/reddedilmis ya da eski surum) uygulamanin bildirim ayar sayfasini ac.
