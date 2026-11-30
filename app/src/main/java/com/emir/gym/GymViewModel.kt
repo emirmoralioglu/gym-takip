@@ -291,6 +291,23 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
     fun setWaterGoal(ml: Int) = report(settingsStore.setWaterGoal(ml), "Geçersiz su hedefi")
     fun setCalorieGoal(kcal: Int?) = report(settingsStore.setCalorieGoal(kcal), "Geçersiz kalori hedefi")
 
+    // ---- Hatirlatmalar ----
+
+    val reminders: StateFlow<com.emir.gym.data.ReminderSettings> = settingsStore.reminders
+
+    /** Bildirimden gelen hedef ("nutrition" / "report"); arayuz isleyince [clearNav] ile temizler. */
+    val pendingNav = MutableStateFlow<String?>(null)
+    fun clearNav() { pendingNav.value = null }
+
+    /** Hatirlatma ayarini dogrular, yazar ve alarmlari yeniden kurar (kapaliysa iptal eder). */
+    fun updateReminders(r: com.emir.gym.data.ReminderSettings): Boolean {
+        val err = com.emir.gym.data.ReminderRules.validate(r)
+        if (err != null) { error.value = err; return false }
+        if (!settingsStore.setReminders(r)) { error.value = "Hatırlatma ayarı kaydedilemedi"; return false }
+        com.emir.gym.reminder.ReminderScheduler.rescheduleAll(getApplication())
+        return true
+    }
+
     fun setProfile(p: com.emir.gym.data.BodyProfile) = report(settingsStore.setProfile(p), "Geçersiz profil")
     fun saveMeasurement(m: com.emir.gym.data.BodyMeasurement) {
         if (!com.emir.gym.data.BodyLogic.validMeasurement(m)) { error.value = "Geçersiz ölçü"; return }

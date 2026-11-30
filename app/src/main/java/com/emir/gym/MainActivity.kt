@@ -33,6 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import android.content.Intent
+import com.emir.gym.reminder.ReminderNotifier
+import com.emir.gym.ui.WeeklyReportScreen
 import com.emir.gym.rest.AppForeground
 import com.emir.gym.rest.RestAlarmLogic
 import com.emir.gym.rest.RestNotifier
@@ -63,7 +66,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         RestNotifier.ensureChannel(this)
+        // Hatirlatma bildiriminden acildiysa hedef sekme/ekran (yeniden olusturmada tekrar islenmez).
+        if (savedInstanceState == null) vm.pendingNav.value = intent?.getStringExtra(ReminderNotifier.EXTRA_NAV)?.takeIf { it.isNotEmpty() }
         setContent { GymTheme { GymApp(vm) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(ReminderNotifier.EXTRA_NAV)?.takeIf { it.isNotEmpty() }?.let { vm.pendingNav.value = it }
     }
 
     override fun onStart() {
@@ -98,6 +109,15 @@ private fun GymApp(vm: GymViewModel) {
             notif.askPermission()
         }
     }
+    // Hatirlatma bildirimine dokunma: su -> Beslenme sekmesi, haftalik -> rapor ekrani.
+    val nav by vm.pendingNav.collectAsState()
+    LaunchedEffect(nav) {
+        when (nav) {
+            ReminderNotifier.NAV_NUTRITION -> { overlay = ""; folder = null; tab = 3 }
+            ReminderNotifier.NAV_REPORT -> { overlay = "report"; folder = null }
+        }
+        if (nav != null) vm.clearNav()
+    }
     val snackbar = remember { SnackbarHostState() }
     val error by vm.error.collectAsState()
     val record by vm.newRecord.collectAsState()
@@ -123,6 +143,10 @@ private fun GymApp(vm: GymViewModel) {
         }
         "settings" -> {
             AssistantSettingsScreen(vm, onBack = { pop() })
+            return
+        }
+        "report" -> {
+            WeeklyReportScreen(vm, onBack = { pop() }, onOpenAssistantSettings = { push("settings") })
             return
         }
     }
@@ -155,7 +179,7 @@ private fun GymApp(vm: GymViewModel) {
                 if (f == null) WorkoutScreen(vm, onOpenDay = { folder = it }, modifier = m)
                 else DayFolderScreen(vm, f, onBack = { folder = null }, modifier = m)
             }
-            1 -> WeeklyScreen(vm, m)
+            1 -> WeeklyScreen(vm, m, onOpenReport = { push("report") })
             2 -> ProgressScreen(vm, m)
             3 -> NutritionScreen(vm, onOpenSettings = { tab = SETTINGS_TAB }, modifier = m)
             else -> SettingsScreen(vm, m, onOpenAssistantSettings = { push("settings") })

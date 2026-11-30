@@ -227,6 +227,20 @@ class AssistantController(
     fun reopensAt(): Long? = settings.config.value.let { usage.reopensAt(it.provider, it.dailyLimit) }
 
     /**
+     * Tek seferlik aracsiz istek (sohbete yazilmaz); yalniz kullanici isteyince. Bkz. [OneShot]. Mesgulken reddedilir.
+     */
+    suspend fun oneShot(system: String, prompt: String): OneShotResult {
+        if (!idle()) return OneShotResult.Err(ErrorMapper.busy())
+        testing.value = true
+        try {
+            val cfg = settings.config.value
+            return OneShot.run(cfg, keys.get(cfg.provider), usage, ::makeProvider, debuggable, system, prompt)
+        } finally {
+            testing.value = false
+        }
+    }
+
+    /**
      * Kisa bir istek atar; 1 istek SAYILIR (kalan hak azalir). Sohbete yazilmaz.
      * @return null = baglanti calisiyor; aksi halde Turkce hata.
      */

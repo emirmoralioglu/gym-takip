@@ -52,8 +52,10 @@ class NutritionUiTest {
         assertEquals(2500, NutritionUi.waterGoal(2500, 5, listOf(act(4, ActivityType.YUZME))).totalMl)
         assertEquals(2500, NutritionUi.waterGoal(2500, 5, listOf(act(5, ActivityType.BUHAR))).totalMl)
         assertEquals(2500, NutritionUi.waterGoal(2500, 5, emptyList()).totalMl)
-        // Yuzme + sauna ayni gun: tek seferlik +500
-        assertEquals(3000, NutritionUi.waterGoal(2500, 5, listOf(act(5, ActivityType.YUZME), act(5, ActivityType.SAUNA))).totalMl)
+        // Yuzme + sauna ayni gun: toplamsal (+500 +500)
+        assertEquals(3500, NutritionUi.waterGoal(2500, 5, listOf(act(5, ActivityType.YUZME), act(5, ActivityType.SAUNA))).totalMl)
+        // Kreatin + sauna + yuzme: 2500 + 1500
+        assertEquals(4000, NutritionUi.waterGoal(2500, 5, listOf(act(5, ActivityType.YUZME), act(5, ActivityType.SAUNA)), creatine = true).totalMl)
     }
 
     // ---- Durum ----

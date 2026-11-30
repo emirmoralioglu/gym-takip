@@ -93,7 +93,8 @@ fun NutritionScreen(vm: GymViewModel, onOpenSettings: () -> Unit, modifier: Modi
     // Hedef o gunden once/o gune esit en yakin tartiyla hesaplanir; tarti yoksa ayardaki kilo.
     val daily = remember(date, meals, water, goals, weights) { NutritionLogic.daily(date, meals, water, goals, weights) }
     val weightKg = remember(weights, goals, epochDay) { NutritionLogic.effectiveWeightKg(weights, goals.bodyWeightKg, epochDay) }
-    val waterGoal = remember(goals.waterMl, epochDay, activities) { NutritionUi.waterGoal(goals.waterMl, epochDay, activities) }
+    val reminders by vm.reminders.collectAsState()
+    val waterGoal = remember(goals.waterMl, epochDay, activities, reminders.creatine) { NutritionUi.waterGoal(goals.waterMl, epochDay, activities, reminders.creatine) }
     val dayMeals = remember(meals, epochDay) { NutritionUi.mealsOfDay(meals, epochDay) }
     val dayWater = remember(water, epochDay) { water.filter { it.epochDay == epochDay }.sortedByDescending { it.id } }
     val calTotal = remember(dayMeals) { NutritionUi.calorieTotal(dayMeals) }
