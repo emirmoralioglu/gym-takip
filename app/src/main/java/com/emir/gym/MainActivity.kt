@@ -33,7 +33,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.emir.gym.rest.AppForeground
+import com.emir.gym.rest.RestAlarmLogic
+import com.emir.gym.rest.RestNotifier
 import com.emir.gym.ui.AssistantFab
+import com.emir.gym.ui.rememberNotifAccess
 import com.emir.gym.ui.AssistantScreen
 import com.emir.gym.ui.AssistantSettingsScreen
 import com.emir.gym.ui.DayFolderScreen
@@ -58,7 +62,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        RestNotifier.ensureChannel(this)
         setContent { GymTheme { GymApp(vm) } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        AppForeground.visible = true
+        // Uygulama acilinca eski "Dinlenme bitti" bildirimi kalmasin.
+        RestNotifier.cancelNotification(this)
+    }
+
+    override fun onStop() {
+        AppForeground.visible = false
+        super.onStop()
     }
 }
 
@@ -72,6 +89,15 @@ private fun GymApp(vm: GymViewModel) {
     val layers = overlay.split(',').filter { it.isNotEmpty() }
     fun push(layer: String) { overlay = (layers + layer).joinToString(",") }
     fun pop() { overlay = layers.dropLast(1).joinToString(",") }
+    // Ilk sayac baslayinca (set isaretlenince) bildirim izni bir kez istenir; reddedilirse sayac yine calisir.
+    val notif = rememberNotifAccess()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val starts by vm.restStarts.collectAsState()
+    LaunchedEffect(starts) {
+        if (starts > 0 && RestAlarmLogic.shouldAskOnTimerStart(android.os.Build.VERSION.SDK_INT, notif.enabled, RestNotifier.wasAsked(ctx))) {
+            notif.askPermission()
+        }
+    }
     val snackbar = remember { SnackbarHostState() }
     val error by vm.error.collectAsState()
     val record by vm.newRecord.collectAsState()

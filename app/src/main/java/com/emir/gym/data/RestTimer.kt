@@ -24,8 +24,16 @@ object RestTimer {
     fun parseCustom(text: String): Int? =
         text.trim().toIntOrNull()?.takeIf { it in 1..MAX_SECONDS }
 
+    /**
+     * Arka plan (alarm alicisi) titresimi: USAGE_ALARM kullanimi arka plandaki uygulamalar icin de izinlidir;
+     * varsayilan kullanim arka planda sistemce engellenebilir.
+     */
+    fun vibrateAsAlarm(context: Context) = vibrateWith(context, alarm = true)
+
     /** Titresim; cihazda titresim yoksa sessizce gecer (sayac metni yine de gorunur). */
-    fun vibrate(context: Context) {
+    fun vibrate(context: Context) = vibrateWith(context, alarm = false)
+
+    private fun vibrateWith(context: Context, alarm: Boolean) {
         try {
             val v: Vibrator? = if (Build.VERSION.SDK_INT >= 31) {
                 context.getSystemService(VibratorManager::class.java)?.defaultVibrator
@@ -33,7 +41,17 @@ object RestTimer {
                 context.getSystemService(Vibrator::class.java)
             }
             if (v != null && v.hasVibrator()) {
-                v.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 600), -1))
+                val effect = VibrationEffect.createWaveform(longArrayOf(0, 400, 200, 400, 200, 600), -1)
+                if (alarm) {
+                    @Suppress("DEPRECATION")
+                    v.vibrate(
+                        effect,
+                        android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build(),
+                    )
+                } else v.vibrate(effect)
             }
         } catch (_: SecurityException) {
             // Izin yoksa titresim atlanir; geri bildirim ekrandaki mesajla verilir.

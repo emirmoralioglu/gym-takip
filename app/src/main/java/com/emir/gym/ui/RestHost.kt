@@ -36,7 +36,13 @@ fun RestPillHost(vm: GymViewModel) {
     val paused = pausedMs
     if (end == null && paused == null) return
     val left = if (end != null) RestTimer.remainingSeconds(end, now) else ((paused!! + 999) / 1000).toInt()
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+    val access = rememberNotifAccess()
+    androidx.compose.foundation.layout.Column(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp),
+    ) {
+        if (!access.enabled) NotifHint(access, Modifier.widthIn(max = MaxContentWidth))
         RestTimerPill(
             remainingSeconds = left,
             totalSeconds = maxOf(total, left),

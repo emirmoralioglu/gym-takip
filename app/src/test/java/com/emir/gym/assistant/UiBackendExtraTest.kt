@@ -11,6 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private val T2 = LocalDate.of(2026, 11, 27)
+private suspend fun ceT2(a: ActionStore, w: RecordWriter, id: Long, p: ActionPayload) = confirmEditedWith(a, w, id, p, T2)
 private fun meal2(prot: Double = 30.0, kcal: Int = 500, desc: String = "Tavuk") =
     ActionPayload.AddMeal(T2.toEpochDay(), MealType.OGLE, desc, prot, kcal, 40.0, 10.0)
 
@@ -36,10 +37,10 @@ class TextCleanAndRoundingTest {
     @Test fun editNormalizeDropsThemToo() = runBlocking {
         val store = FakeActionStore(); val w = RecordingWriter()
         val id = store.insert(meal2(), 1L)
-        confirmEditedWith(store, w, id, meal2(desc = "Pi‮lav​"))
+        ceT2(store, w, id, meal2(desc = "Pi‮lav​"))
         assertEquals("Pilav", (w.written.single() as ActionPayload.AddMeal).description)
         val id2 = store.insert(meal2(), 1L)
-        assertTrue(confirmEditedWith(store, w, id2, meal2(desc = "​‮")) is ConfirmResult.Failed)
+        assertTrue(ceT2(store, w, id2, meal2(desc = "​‮")) is ConfirmResult.Failed)
     }
 
     @Test fun weightRejectsNanAndInfinity() {

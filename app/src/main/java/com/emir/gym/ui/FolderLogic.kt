@@ -151,6 +151,64 @@ object FolderLogic {
         return out
     }
 
+    /** Set satirini silme karari (saf): kimin silinecegi ya da neden silinmeyecegi. */
+    sealed interface RemoveDecision {
+        /** Isaretsiz satir: yalnizca satir kalkar, kayit yok. */
+        data object RowOnly : RemoveDecision
+        /** Isaretli ve tek setlik bagli kayit: once kayit silinir, sonra satir kalkar. */
+        data class DeleteEntryAndRow(val entry: WorkoutEntry) : RemoveDecision
+        /** Kayit listesi henuz yuklenmedi; hicbir sey silinmez. */
+        data object NotLoaded : RemoveDecision
+        /** Kayit artik tek set degil (toplu): asla silinmez. */
+        data object NotSingle : RemoveDecision
+        /** Satir yok. */
+        data object Missing : RemoveDecision
+    }
+
+    /**
+     * Plan set sayisinin otesindeki (ekstra) satir mi? Toplu kayit (bulkSets) plan setlerinden dusuldugu icin
+     * plan satiri sayisi plannedSets - bulkSets'tir. Plan satirlari silinemez.
+     */
+    fun isExtraRow(index: Int, plannedSets: Int, bulkSets: Int = 0): Boolean =
+        index >= maxOf(0, plannedSets - bulkSets)
+
+    /** O tarihte bu hareketin toplu (sets>1) kayitlarinin toplam set sayisi. */
+    fun bulkSets(entries: List<WorkoutEntry>, name: String, epochDay: Long): Int {
+        val k = ExerciseCatalog.key(name)
+        return entries.filter { it.epochDay == epochDay && it.sets > 1 && sameExercise(it, k) }.sumOf { it.sets }
+    }
+
+    /** Silme karari: toggleSet(done=false) ile ayni guvenlik kalibi (yalnizca sets=1 baglı kayit silinir). */
+    fun removeDecision(row: RowState?, entries: List<WorkoutEntry>?, epochDay: Long, plan: PlanExercise): RemoveDecision {
+        if (row == null) return RemoveDecision.Missing
+        val id = row.entryId ?: return RemoveDecision.RowOnly
+        val entry = entries?.firstOrNull { it.id == id } ?: return RemoveDecision.NotLoaded
+        if (!isBoundTo(entry, epochDay, plan)) return RemoveDecision.NotSingle
+        return RemoveDecision.DeleteEntryAndRow(entry)
+    }
+
+    /** Satiri kaldirir; ayni hareket+tarihteki sonraki satirlarin sirasi birer one kayar (baglantilari korunur). */
+    fun removeRow(rows: Map<RowKey, RowState>, key: RowKey): Map<RowKey, RowState> {
+        if (key !in rows) return rows
+        val out = LinkedHashMap<RowKey, RowState>()
+        for ((k, st) in rows) {
+            when {
+                k == key -> Unit
+                k.planId == key.planId && k.epochDay == key.epochDay && k.index > key.index ->
+                    out[k.copy(index = k.index - 1)] = st
+                else -> out[k] = st
+            }
+        }
+        return out
+    }
+
+    /** Ayni kaydirmayi baska anahtarli tablolara (bekleyen duzenlemeler) uygulamak icin yeni anahtar. */
+    fun shiftedKey(k: RowKey, removed: RowKey): RowKey? = when {
+        k == removed -> null
+        k.planId == removed.planId && k.epochDay == removed.epochDay && k.index > removed.index -> k.copy(index = k.index - 1)
+        else -> k
+    }
+
     private fun matches(st: RowState, e: WorkoutEntry): Boolean {
         val kg = st.kg.replace(',', '.').toDoubleOrNull() ?: 0.0
         return kg == e.weightKg && st.reps.toIntOrNull() == e.reps

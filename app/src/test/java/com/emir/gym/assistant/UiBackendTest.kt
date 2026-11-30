@@ -12,6 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 private val T = LocalDate.of(2026, 11, 27)
+// "Bugun" sabit T: gercek takvime bagli degil (confirmEditedWith today parametresi).
+private suspend fun ceT(a: ActionStore, w: RecordWriter, id: Long, p: ActionPayload) = confirmEditedWith(a, w, id, p, T)
 private fun meal(prot: Double = 30.0, kcal: Int = 500, desc: String = "Tavuk", day: LocalDate = T) =
     ActionPayload.AddMeal(day.toEpochDay(), MealType.OGLE, desc, prot, kcal, 40.0, 10.0)
 
@@ -24,7 +26,7 @@ class ConfirmEditedTest {
 
     @Test fun editedValuesAreWrittenNotOriginals() = runBlocking {
         val id = pending(meal(prot = 30.0))
-        val r = confirmEditedWith(store, writer, id, meal(prot = 42.5, desc = "  Tavuk pilav "))
+        val r = ceT(store, writer, id, meal(prot = 42.5, desc = "  Tavuk pilav "))
         assertTrue(r is ConfirmResult.Confirmed)
         val w = writer.written.single() as ActionPayload.AddMeal
         assertEquals(42.5, w.proteinG, 0.0)
@@ -43,11 +45,11 @@ class ConfirmEditedTest {
             meal(day = T.plusDays(1)), meal(prot = -1.0),
             meal().copy(carbsG = 1000.1), meal().copy(fatG = 500.1),
         ).forEach { bad ->
-            assertTrue("$bad", confirmEditedWith(store, writer, id, bad) is ConfirmResult.Failed)
+            assertTrue("$bad", ceT(store, writer, id, bad) is ConfirmResult.Failed)
         }
         assertTrue(writer.written.isEmpty())
         // Hala bekliyor: sonra gecerli deger onaylanabilir.
-        assertTrue(confirmEditedWith(store, writer, id, meal(prot = 300.0, kcal = 5000)) is ConfirmResult.Confirmed)
+        assertTrue(ceT(store, writer, id, meal(prot = 300.0, kcal = 5000)) is ConfirmResult.Confirmed)
     }
 
     @Test fun waterAndOtherLimits() {
@@ -62,7 +64,7 @@ class ConfirmEditedTest {
 
     @Test fun typeCannotChange() = runBlocking {
         val id = pending(meal())
-        val r = confirmEditedWith(store, writer, id, ActionPayload.AddWater(T.toEpochDay(), 250))
+        val r = ceT(store, writer, id, ActionPayload.AddWater(T.toEpochDay(), 250))
         assertTrue(r is ConfirmResult.Failed)
         assertTrue(writer.written.isEmpty())
         assertEquals("PENDING", store.rows[id]!!.status)
@@ -70,22 +72,22 @@ class ConfirmEditedTest {
 
     @Test fun doubleConfirmWritesOnce() = runBlocking {
         val id = pending()
-        assertTrue(confirmEditedWith(store, writer, id, meal(prot = 31.0)) is ConfirmResult.Confirmed)
-        assertTrue(confirmEditedWith(store, writer, id, meal(prot = 32.0)) is ConfirmResult.AlreadyConfirmed)
+        assertTrue(ceT(store, writer, id, meal(prot = 31.0)) is ConfirmResult.Confirmed)
+        assertTrue(ceT(store, writer, id, meal(prot = 32.0)) is ConfirmResult.AlreadyConfirmed)
         assertEquals(1, writer.written.size)
     }
 
     @Test fun rejectedAndMissing() = runBlocking {
         val id = pending()
         store.reject(id)
-        assertTrue(confirmEditedWith(store, writer, id, meal()) is ConfirmResult.AlreadyRejected)
-        assertTrue(confirmEditedWith(store, writer, 999L, meal()) is ConfirmResult.NotFound)
+        assertTrue(ceT(store, writer, id, meal()) is ConfirmResult.AlreadyRejected)
+        assertTrue(ceT(store, writer, 999L, meal()) is ConfirmResult.NotFound)
     }
 
     @Test fun writerFailureIsFailedNotSuccess() = runBlocking {
         val id = pending()
         val boom = RecordWriter { throw IllegalStateException("disk") }
-        assertTrue(confirmEditedWith(store, boom, id, meal()) is ConfirmResult.Failed)
+        assertTrue(ceT(store, boom, id, meal()) is ConfirmResult.Failed)
         assertEquals("PENDING", store.rows[id]!!.status)
     }
 

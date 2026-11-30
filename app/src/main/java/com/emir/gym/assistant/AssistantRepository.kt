@@ -66,9 +66,12 @@ class RoomActionStore(private val db: AppDatabase) : ActionStore {
 }
 
 /** Saf (test edilebilir) duzenlenmis onay yolu; bkz. [AssistantRepository.confirmEdited]. */
-suspend fun confirmEditedWith(actions: ActionStore, writer: RecordWriter, actionId: Long, edited: ActionPayload): ConfirmResult {
+suspend fun confirmEditedWith(
+    actions: ActionStore, writer: RecordWriter, actionId: Long, edited: ActionPayload,
+    today: java.time.LocalDate = java.time.LocalDate.now(),
+): ConfirmResult {
     val clean = ActionEdit.normalize(edited)
-    ActionEdit.check(clean)?.let { return ConfirmResult.Failed(it) }
+    ActionEdit.check(clean, today)?.let { return ConfirmResult.Failed(it) }
     return try {
         when (val r = actions.confirm(actionId) { orig ->
             require(orig.type == clean.type) { "tur degisemez" }
