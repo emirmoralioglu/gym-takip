@@ -80,6 +80,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         AppForeground.visible = true
+        // Widget, uygulama on plana gelince taze veriyi gostersin.
+        com.emir.gym.widget.WidgetUpdater.requestUpdate(this)
         // Uygulama acilinca eski "Dinlenme bitti" bildirimi kalmasin.
         RestNotifier.cancelNotification(this)
     }
@@ -115,6 +117,11 @@ private fun GymApp(vm: GymViewModel) {
         when (nav) {
             ReminderNotifier.NAV_NUTRITION -> { overlay = ""; folder = null; tab = 3 }
             ReminderNotifier.NAV_REPORT -> { overlay = "report"; folder = null }
+            // Widget: bugunun gun klasoru ("day:5"); gecersizse ana ekran.
+            else -> nav?.takeIf { it.startsWith(ReminderNotifier.NAV_DAY_PREFIX) }?.let { n ->
+                overlay = ""; tab = 0
+                folder = n.removePrefix(ReminderNotifier.NAV_DAY_PREFIX).toIntOrNull()?.takeIf { it in 1..7 }
+            }
         }
         if (nav != null) vm.clearNav()
     }

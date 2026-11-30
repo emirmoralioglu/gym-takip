@@ -14,6 +14,7 @@ import com.emir.gym.data.TokenStore
 import com.emir.gym.data.WaterDecision
 import com.emir.gym.data.WaterLog
 import com.emir.gym.data.WaterTarget
+import com.emir.gym.widget.WidgetUpdater
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.CoroutineScope
@@ -119,9 +120,9 @@ class WaterActionReceiver : BroadcastReceiver() {
 
         /**
          * Kaydi ekler ve bildirimi gunceller. Doner: eklendi mi (false: gecersiz miktar, tekrar ya da yazma hatasi).
-         * Yazma hatasinda belirtec birakilir (yeniden denenebilir) ve bildirim 'Eklendi' DEMEZ.
+         * Basarida widget da yenilenir. Yazma hatasinda belirtec birakilir (yeniden denenebilir) ve bildirim 'Eklendi' DEMEZ.
          */
-        suspend fun handle(ctx: Context, ml: Int, token: Long, today: LocalDate = LocalDate.now()): Boolean {
+        suspend fun handle(ctx: Context, ml: Int, token: Long, today: LocalDate = LocalDate.now(), notify: Boolean = true): Boolean {
             if (ml !in 1..MAX_ML || token == 0L) return false
             val store = PrefsTokenStore(ctx)
             if (!ActionDedup.claim(store, token)) return false
@@ -133,7 +134,8 @@ class WaterActionReceiver : BroadcastReceiver() {
                 return false
             }
             val st = WaterState.load(ctx, today)
-            ReminderNotifier.postWaterAdded(ctx, st.loggedMl, st.goalMl)
+            if (notify) ReminderNotifier.postWaterAdded(ctx, st.loggedMl, st.goalMl)
+            WidgetUpdater.requestUpdate(ctx)
             return true
         }
     }

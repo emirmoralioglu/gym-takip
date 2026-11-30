@@ -10,6 +10,7 @@ import com.emir.gym.data.PlanDayType
 import com.emir.gym.data.PlanExercise
 import com.emir.gym.data.PlanLogic
 import com.emir.gym.data.WaterLog
+import com.emir.gym.data.WaterTarget
 import com.emir.gym.data.WorkoutEntry
 import com.emir.gym.ui.NutritionUi
 import java.time.LocalDate
@@ -24,6 +25,8 @@ data class AssistantData(
     val water: List<WaterLog>,
     val weights: List<BodyWeight>,
     val goals: NutritionGoals,
+    /** Kreatin hatirlatma ayari (su hedefine +500 ml); varsayilan kapali. */
+    val creatine: Boolean = false,
 )
 
 /** Degisken baglam ve okuma araclari. Saf: mevcut mantiktan (NutritionLogic, PlanLogic) beslenir. */
@@ -66,7 +69,9 @@ object AssistantContext {
             (range?.let { " (hedef ${NutritionUi.grams(it.start)}-${NutritionUi.grams(it.endInclusive)} g)" } ?: " (kilo bilinmediği için protein hedefi yok)")
         val kcalGoal = data.goals.calories
         val kcal = "kalori ${n.calories} kcal" + (kcalGoal?.let { " (hedef $it kcal)" } ?: " (kalori hedefi yok)")
-        val water = "su ${n.waterMl} / ${data.goals.waterMl} ml"
+        // Kullaniciya gorunen ekranlarla ayni: kreatin/sauna/yuzme dahil toplamsal gunluk hedef.
+        val goalMl = WaterTarget.forDay(data.goals.waterMl, data.creatine, day.toEpochDay(), data.activities).totalMl
+        val water = "su ${n.waterMl} / $goalMl ml"
         return "$protein; $kcal; $water"
     }
 

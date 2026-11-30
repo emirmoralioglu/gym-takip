@@ -29,7 +29,7 @@ class AssistantController(
 ) {
     private val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
-    val repository = AssistantRepository(AppDatabase.get(app), goals)
+    val repository = AssistantRepository(AppDatabase.get(app), goals) { com.emir.gym.data.SettingsStore(app).reminders.value.creatine }
     val settings = AssistantSettings(app, allowLocalCleartext = debuggable)
     val keys = ApiKeyStore(app)
     val usage: UsageStore = PrefsUsageStore(app)
