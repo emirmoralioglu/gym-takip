@@ -13,6 +13,27 @@ class SettingsStore(context: Context) {
     private val _goals = MutableStateFlow(read())
     val goals: StateFlow<NutritionGoals> = _goals
 
+    private val _profile = MutableStateFlow(readProfile())
+    val profile: StateFlow<BodyProfile> = _profile
+
+    private fun readProfile() = BodyProfile(
+        heightCm = prefs.getString(K_HEIGHT, null)?.toDoubleOrNull()?.takeIf { BodyLogic.validHeight(it) },
+        age = if (prefs.contains(K_AGE)) prefs.getInt(K_AGE, 0).takeIf { BodyLogic.validAge(it) } else null,
+        sex = prefs.getString(K_SEX, null)?.let { s -> Sex.entries.firstOrNull { it.name == s } },
+    )
+
+    /** Profil (boy 100-250 cm, yas 14-100, cinsiyet); null alanlar temizlenir. Gecersizse false, kaydetmez. */
+    fun setProfile(p: BodyProfile): Boolean {
+        if (!BodyLogic.validProfile(p)) return false
+        prefs.edit().apply {
+            if (p.heightCm == null) remove(K_HEIGHT) else putString(K_HEIGHT, p.heightCm.toString())
+            if (p.age == null) remove(K_AGE) else putInt(K_AGE, p.age)
+            if (p.sex == null) remove(K_SEX) else putString(K_SEX, p.sex.name)
+        }.apply()
+        _profile.value = readProfile()
+        return true
+    }
+
     private fun read(): NutritionGoals {
         val d = NutritionGoals()
         return NutritionGoals(
@@ -61,5 +82,8 @@ class SettingsStore(context: Context) {
         const val K_PMAX = "protein_per_kg_max"
         const val K_WATER = "water_goal_ml"
         const val K_KCAL = "calorie_goal"
+        const val K_HEIGHT = "profile_height_cm"
+        const val K_AGE = "profile_age"
+        const val K_SEX = "profile_sex"
     }
 }

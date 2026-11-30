@@ -63,6 +63,9 @@ fun SettingsScreen(vm: GymViewModel, modifier: Modifier = Modifier, onOpenAssist
             RecentWeights(vm, series.takeLast(5).reversed())
         }
 
+        SectionHeader(stringResource(R.string.body_profile_section))
+        ProfileCard(vm, vm.profile.collectAsState().value)
+
         SectionHeader(stringResource(R.string.screens_goals_section))
         BodyWeightSetting(vm, goals.bodyWeightKg)
         val effective = goals.withEffectiveWeight(weights)

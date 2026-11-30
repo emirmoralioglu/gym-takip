@@ -136,3 +136,15 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         )
     }
 }
+
+/**
+ * v5 -> v6: vucut olculeri tablosu. Yalnizca CREATE TABLE; mevcut tablolara dokunulmaz, yikici gecis yok.
+ */
+val MIGRATION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `body_measurements` (`date` INTEGER NOT NULL, `waist_cm` REAL, " +
+                "`neck_cm` REAL, `hip_cm` REAL, PRIMARY KEY(`date`))"
+        )
+    }
+}
