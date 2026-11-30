@@ -86,6 +86,8 @@ class RestAlarmReceiver : BroadcastReceiver() {
         val end = intent.getLongExtra(RestAlarm.EXTRA_END, 0L)
         if (end <= 0L || !RestAlarm.claim(context, end)) return
         RestNotifier.fire(context)
+        // Antrenman modu aciksa bildirim 'Set N' durumuna gecer (eklemeli; oturum yoksa bildirim zaten kaldirilmis olur).
+        com.emir.gym.workout.WorkoutModeNotifier.refreshAsync(context.applicationContext, goAsync())
     }
 }
 

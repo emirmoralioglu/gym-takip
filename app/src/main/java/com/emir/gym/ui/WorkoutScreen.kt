@@ -114,6 +114,7 @@ fun WorkoutScreen(vm: GymViewModel, onOpenDay: (Int) -> Unit, modifier: Modifier
             plan = todayPlan,
             status = todayStatus,
             onOpen = { onOpenDay(today.dayOfWeek.value) },
+            workoutMode = { WorkoutModeButton(vm, today.dayOfWeek.value, onStarted = { onOpenDay(today.dayOfWeek.value) }, secondary = true) },
         )
 
         SectionHeader(stringResource(R.string.screens_activity_week))
@@ -147,6 +148,7 @@ private fun TodayCard(
     plan: com.emir.gym.data.DayPlan?,
     status: DayStatus,
     onOpen: () -> Unit,
+    workoutMode: @Composable () -> Unit = {},
 ) {
     val c = GymTheme.colors
     val type = plan?.day?.type ?: PlanDayType.DINLENME
@@ -190,6 +192,10 @@ private fun TodayCard(
                     modifier = Modifier.fillMaxWidth(),
                     icon = GymIcons.Play,
                 )
+                if (exs.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    workoutMode()
+                }
             }
             PlanDayType.YUZME -> {
                 Text(plan?.day?.title.orEmpty(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)

@@ -127,6 +127,9 @@ fun DayFolderScreen(vm: GymViewModel, weekday: Int, onBack: () -> Unit, modifier
             return@ScreenColumn
         }
 
+        // Antrenman modu (kilit ekrani bildirimi): yalnizca bugunun agirlik gunu.
+        if (type == PlanDayType.AGIRLIK && date == today && plan?.exercises.orEmpty().isNotEmpty()) WorkoutModeButton(vm, weekday)
+
         when (type) {
             PlanDayType.AGIRLIK -> WeightPlan(vm, weekday, date, plan?.exercises.orEmpty(), list, rows, onEdit = { editing = true })
             PlanDayType.YUZME -> SwimForm(vm, epochDay)
