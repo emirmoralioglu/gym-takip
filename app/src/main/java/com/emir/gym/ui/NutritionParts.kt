@@ -189,7 +189,11 @@ fun SummaryCard(
         StatusLine(NutritionUi.status(waterMl.toDouble(), waterGoal.totalMl.toDouble()), stringResource(R.string.nutr_unit_ml))
         if (waterGoal.bonusMl > 0) {
             Text(
-                stringResource(R.string.nutr_water_bonus, waterGoal.bonusMl.toString()),
+                stringResource(
+                    R.string.rem_goal_breakdown,
+                    waterGoal.bonusMl.toString(),
+                    com.emir.gym.data.WaterTarget.breakdown(com.emir.gym.data.WaterTarget.Goal(waterGoal.baseMl, waterGoal.creatineMl, waterGoal.saunaMl, waterGoal.swimMl)),
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
             )

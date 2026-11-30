@@ -76,7 +76,58 @@ class SettingsStore(context: Context) {
         return true
     }
 
+    // ---- Hatirlatmalar (su, haftalik ozet, uyku): hepsi varsayilan kapali ----
+
+    private val _reminders = MutableStateFlow(readReminders())
+    val reminders: StateFlow<ReminderSettings> = _reminders
+
+    private fun readReminders(): ReminderSettings {
+        val d = ReminderSettings()
+        val r = ReminderSettings(
+            waterEnabled = prefs.getBoolean(R_WATER_ON, d.waterEnabled),
+            waterStartMin = prefs.getInt(R_WATER_START, d.waterStartMin),
+            waterEndMin = prefs.getInt(R_WATER_END, d.waterEndMin),
+            waterIntervalMin = prefs.getInt(R_WATER_INT, d.waterIntervalMin),
+            waterAmountMl = prefs.getInt(R_WATER_AMT, d.waterAmountMl),
+            creatine = prefs.getBoolean(R_CREATINE, d.creatine),
+            waterAuto = prefs.getBoolean(R_WATER_AUTO, d.waterAuto),
+            weeklyEnabled = prefs.getBoolean(R_WEEK_ON, d.weeklyEnabled),
+            weeklyDay = prefs.getInt(R_WEEK_DAY, d.weeklyDay),
+            weeklyMin = prefs.getInt(R_WEEK_MIN, d.weeklyMin),
+            sleepEnabled = prefs.getBoolean(R_SLEEP_ON, d.sleepEnabled),
+            sleepMin = prefs.getInt(R_SLEEP_MIN, d.sleepMin),
+        )
+        // Bozuk kayit varsayilana doner (alarm zincirini bozmasin).
+        return if (ReminderRules.validate(r) == null) r else d
+    }
+
+    /** Hatirlatma ayarlarini yazar; gecersizse false, kaydetmez. Alarmlari cagiran yeniden kurar. */
+    fun setReminders(r: ReminderSettings): Boolean {
+        if (ReminderRules.validate(r) != null) return false
+        prefs.edit()
+            .putBoolean(R_WATER_ON, r.waterEnabled).putInt(R_WATER_START, r.waterStartMin).putInt(R_WATER_END, r.waterEndMin)
+            .putInt(R_WATER_INT, r.waterIntervalMin).putInt(R_WATER_AMT, r.waterAmountMl).putBoolean(R_CREATINE, r.creatine)
+            .putBoolean(R_WATER_AUTO, r.waterAuto)
+            .putBoolean(R_WEEK_ON, r.weeklyEnabled).putInt(R_WEEK_DAY, r.weeklyDay).putInt(R_WEEK_MIN, r.weeklyMin)
+            .putBoolean(R_SLEEP_ON, r.sleepEnabled).putInt(R_SLEEP_MIN, r.sleepMin)
+            .commit()
+        _reminders.value = readReminders()
+        return true
+    }
+
     private companion object {
+        const val R_WATER_ON = "rem_water_on"
+        const val R_WATER_START = "rem_water_start"
+        const val R_WATER_END = "rem_water_end"
+        const val R_WATER_INT = "rem_water_interval"
+        const val R_WATER_AMT = "rem_water_amount"
+        const val R_CREATINE = "rem_creatine"
+        const val R_WATER_AUTO = "rem_water_auto"
+        const val R_WEEK_ON = "rem_week_on"
+        const val R_WEEK_DAY = "rem_week_day"
+        const val R_WEEK_MIN = "rem_week_min"
+        const val R_SLEEP_ON = "rem_sleep_on"
+        const val R_SLEEP_MIN = "rem_sleep_min"
         const val K_WEIGHT = "body_weight_kg"
         const val K_PMIN = "protein_per_kg_min"
         const val K_PMAX = "protein_per_kg_max"

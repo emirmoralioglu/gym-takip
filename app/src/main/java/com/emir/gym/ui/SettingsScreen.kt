@@ -51,15 +51,7 @@ fun SettingsScreen(vm: GymViewModel, modifier: Modifier = Modifier, onOpenAssist
         SectionHeader(stringResource(R.string.screens_weigh_section))
         WeighInCard(vm, series, today)
         if (series.isNotEmpty()) {
-            val first = series.first()
-            val last = series.last()
-            LineChartCard(
-                title = stringResource(R.string.screens_weight_chart),
-                points = series.map { it.kg.toFloat() },
-                trailing = stringResource(R.string.screens_last_value, UiFormat.number(last.kg)),
-                startLabel = LocalDate.ofEpochDay(first.epochDay).format(DateFmt),
-                endLabel = if (series.size > 1) LocalDate.ofEpochDay(last.epochDay).format(DateFmt) else null,
-            )
+            WeightChartCard(series, title = stringResource(R.string.screens_weight_chart))
             RecentWeights(vm, series.takeLast(5).reversed())
         }
 
@@ -75,6 +67,7 @@ fun SettingsScreen(vm: GymViewModel, modifier: Modifier = Modifier, onOpenAssist
 
         SectionHeader(stringResource(R.string.fix_notif_section))
         NotificationSettingsCard()
+        ReminderSettingsSection(vm)
 
         SectionHeader(stringResource(R.string.asst_entry_section))
         AssistantSettingsEntry(vm, onOpenAssistantSettings)

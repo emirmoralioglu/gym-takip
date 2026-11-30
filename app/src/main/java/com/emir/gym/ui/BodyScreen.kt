@@ -90,15 +90,7 @@ fun BodySection(vm: GymViewModel) {
 @Composable
 private fun WeightCard(series: List<com.emir.gym.data.BodyWeight>, weight: Double?) {
     if (series.isNotEmpty()) {
-        val first = series.first()
-        val last = series.last()
-        LineChartCard(
-            title = stringResource(R.string.body_weight_title),
-            points = series.map { it.kg.toFloat() },
-            trailing = stringResource(R.string.body_weight_last, UiFormat.number(last.kg)),
-            startLabel = LocalDate.ofEpochDay(first.epochDay).format(DateFmt),
-            endLabel = if (series.size > 1) LocalDate.ofEpochDay(last.epochDay).format(DateFmt) else null,
-        )
+        WeightChartCard(series, title = stringResource(R.string.body_weight_title))
     } else {
         AppCard(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.body_weight_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)

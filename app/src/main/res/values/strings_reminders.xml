@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Kanallar -->
+    <string name="rem_ch_water_name">Su hatırlatması</string>
+    <string name="rem_ch_water_desc">Gün içinde su içmeni hatırlatır</string>
+    <string name="rem_ch_weekly_name">Haftalık özet</string>
+    <string name="rem_ch_weekly_desc">Haftalık özetin hazır olduğunu bildirir</string>
+    <string name="rem_ch_sleep_name">Uyku hatırlatması</string>
+    <string name="rem_ch_sleep_desc">Yatma saatini hatırlatır</string>
+
+    <!-- Bildirimler -->
+    <string name="rem_water_title">Su içme zamanı</string>
+    <string name="rem_water_text">Bugün %1$d / %2$d ml</string>
+    <string name="rem_water_text_auto">Önerilen: %1$d ml · Bugün %2$d / %3$d ml</string>
+    <string name="rem_auto_switch">Miktarı hedefe göre otomatik ayarla</string>
+    <string name="rem_auto_note">Toplam hedefin %10\'u yemek ve içeceklerden sayılır; kalan su, kalan hatırlatmalara bölünür. Kapalıyken sabit miktar kullanılır.</string>
+    <string name="rem_water_added">Eklendi · %1$d / %2$d ml</string>
+    <string name="rem_water_action">+%1$d ml</string>
+    <string name="rem_weekly_title">Haftalık özetin hazır</string>
+    <string name="rem_weekly_text">Bu haftanın raporuna göz at</string>
+    <string name="rem_sleep_title">Yatma zamanı yaklaşıyor</string>
+    <string name="rem_sleep_text">7–8 saat uyku hedefle</string>
+
+    <!-- Beslenme hedef notu -->
+    <string name="rem_goal_breakdown">Hedefe +%1$s ml eklendi (%2$s)</string>
+
+    <!-- Ayarlar -->
+    <string name="rem_section_hint">Hatırlatmalar bildirim izni ister. Telefon pil tasarrufu bildirimleri biraz geciktirebilir.</string>
+    <string name="rem_notif_off">Bildirim izni kapalı; hatırlatmalar görünmez.</string>
+    <string name="rem_notif_allow">Bildirime izin ver</string>
+    <string name="rem_water_card">Su hatırlatmaları</string>
+    <string name="rem_water_switch">Su hatırlatması</string>
+    <string name="rem_from">Başlangıç</string>
+    <string name="rem_to">Bitiş</string>
+    <string name="rem_interval">Aralık</string>
+    <string name="rem_amount">Miktar</string>
+    <string name="rem_unit_min">dk</string>
+    <string name="rem_unit_ml">ml</string>
+    <string name="rem_creatine">Kreatin kullanıyorum (+500 ml)</string>
+    <string name="rem_water_note">Genel bir tahmindir, tıbbi tavsiye değildir; böbrek/kalp rahatsızlığın varsa doktoruna danış.</string>
+    <string name="rem_water_note2">Küçük ve sık yudumlar daha az idrara çıkmaya yol açar; yatmadan 2 saat önce azalt.</string>
+    <string name="rem_save">Kaydet</string>
+    <string name="rem_saved">Hatırlatma kaydedildi</string>
+    <string name="rem_weekly_card">Haftalık özet bildirimi</string>
+    <string name="rem_weekly_switch">Haftalık özet bildirimi</string>
+    <string name="rem_day">Gün</string>
+    <string name="rem_time">Saat</string>
+    <string name="rem_sleep_card">Uyku hatırlatması</string>
+    <string name="rem_sleep_switch">Yatma saati bildirimi</string>
+    <string name="rem_pick_time">Saat seç</string>
+    <string name="rem_cancel">Vazgeç</string>
+
+    <!-- Haftalık özet -->
+    <string name="rep_title">Haftalık özet</string>
+    <string name="rep_card_title">Haftalık özet</string>
+    <string name="rep_card_last">Geçen hafta</string>
+    <string name="rep_card_empty">Geçen hafta için kayıt yok.</string>
+    <string name="rep_see_all">Tümünü gör</string>
+    <string name="rep_prev">Önceki hafta</string>
+    <string name="rep_next">Sonraki hafta</string>
+    <string name="rep_empty">Bu hafta için kayıt yok.</string>
+    <string name="rep_sec_workout">Antrenman</string>
+    <string name="rep_sec_nutrition">Beslenme</string>
+    <string name="rep_sec_water">Su</string>
+    <string name="rep_sec_body">Vücut</string>
+    <string name="rep_sec_activity">Yüzme / Sauna</string>
+    <string name="rep_sec_tips">Öneriler</string>
+    <string name="rep_days_done">%1$d / %2$d gün</string>
+    <string name="rep_missed">Kaçırılan: %1$d gün</string>
+    <string name="rep_sets">%1$d set</string>
+    <string name="rep_tonnage">%1$s kg tonaj</string>
+    <string name="rep_vs_last">Geçen haftaya göre %1$s</string>
+    <string name="rep_no_last">Geçen hafta verisi yok</string>
+    <string name="rep_records">Rekor: %1$s</string>
+    <string name="rep_no_records">Bu hafta rekor yok</string>
+    <string name="rep_protein">Protein ort.: %1$d g (%2$d gün)</string>
+    <string name="rep_protein_target">Hedef %1$d–%2$d g</string>
+    <string name="rep_protein_below">Alt hedefin altında</string>
+    <string name="rep_protein_in">Hedef aralığında</string>
+    <string name="rep_protein_above">Hedef aralığının üstünde</string>
+    <string name="rep_protein_no_target">Hedef için ayarlardan kilo gir</string>
+    <string name="rep_no_meals">Öğün kaydı yok</string>
+    <string name="rep_kcal">Kalori ort.: %1$d kcal (%2$d gün)</string>
+    <string name="rep_water">Su ort.: %1$d ml (%2$d gün)</string>
+    <string name="rep_water_goal">Hedef ort.: %1$d ml</string>
+    <string name="rep_no_water">Su kaydı yok</string>
+    <string name="rep_weight_change">%1$s → %2$s kg (%3$s kg)</string>
+    <string name="rep_weight_single">%1$s kg (tek tartı)</string>
+    <string name="rep_no_weight">Tartı kaydı yok</string>
+    <string name="rep_swim">Yüzme: %1$d dk, %2$d m</string>
+    <string name="rep_sauna">Sauna: %1$d dk · Buhar: %2$d dk</string>
+    <string name="rep_no_tips">Bu hafta için özel bir öneri yok.</string>
+    <string name="rep_ai_button">Asistandan yorum iste</string>
+    <string name="rep_ai_loading">Yorum hazırlanıyor…</string>
+    <string name="rep_ai_title">Asistan yorumu</string>
+    <string name="rep_ai_info">Yalnızca hesaplanan sayılar gönderilir, fotoğraf gönderilmez. Her istek günlük sınıra sayılır.</string>
+    <string name="rep_ai_no_key">Ayarlar &gt; Asistan\'dan sağlayıcı ve anahtar gir.</string>
+    <string name="rep_ai_open_settings">Asistan ayarlarını aç</string>
+    <string name="rep_ai_remaining">Bugün kalan hak: %1$d</string>
+    <string name="rep_ai_refresh">Yorumu yenile</string>
+    <string name="rep_ai_empty_week">Bu hafta veri yok; yorum istenemez.</string>
+
+    <!-- Kilo grafigi -->
+    <string name="wchart_title">Kilo</string>
+    <string name="wchart_4w">4 hf</string>
+    <string name="wchart_12w">12 hf</string>
+    <string name="wchart_all">Tümü</string>
+    <string name="wchart_avg">7 günlük ort.</string>
+    <string name="wchart_empty">Bu aralıkta tartı yok.</string>
+    <string name="wchart_last">Son: %1$s kg</string>
+    <string name="wchart_desc">Kilo grafiği, %1$d tartı</string>
+</resources>

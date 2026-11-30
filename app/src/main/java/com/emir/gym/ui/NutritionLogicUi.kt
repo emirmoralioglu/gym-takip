@@ -4,12 +4,13 @@ import com.emir.gym.data.ActivityLog
 import com.emir.gym.data.ActivityType
 import com.emir.gym.data.Meal
 import com.emir.gym.data.MealType
+import com.emir.gym.data.WaterTarget
 import com.emir.gym.ui.components.UiFormat
 
 /** Beslenme ekraninin saf mantigi (arayuzden bagimsiz, birim testli). */
 object NutritionUi {
-    /** Yuzme/sauna gunlerinde su hedefine eklenen miktar (ml). */
-    const val WATER_BONUS_ML = 500
+    /** Yuzme/sauna gunlerinde su hedefine eklenen miktar (ml), her biri icin. */
+    const val WATER_BONUS_ML = WaterTarget.SAUNA_ML
     const val RECENT_LIMIT = 8
     const val MAX_WATER_ML = 5000
 
@@ -36,14 +37,17 @@ object NutritionUi {
 
     // ---- Su hedefi ----
 
-    data class WaterGoal(val baseMl: Int, val bonusMl: Int) {
+    data class WaterGoal(val baseMl: Int, val bonusMl: Int, val creatineMl: Int = 0, val saunaMl: Int = 0, val swimMl: Int = 0) {
         val totalMl: Int get() = baseMl + bonusMl
     }
 
-    /** O gun yuzme ya da sauna kaydi varsa hedef 500 ml artar (buhar saymaz). */
-    fun waterGoal(baseMl: Int, epochDay: Long, activities: List<ActivityLog>): WaterGoal {
-        val bonus = activities.any { it.epochDay == epochDay && (it.type == ActivityType.YUZME || it.type == ActivityType.SAUNA) }
-        return WaterGoal(baseMl, if (bonus) WATER_BONUS_ML else 0)
+    /**
+     * Gunluk hedef (toplamsal): temel + kreatin + o gun sauna kaydi + o gun yuzme kaydi (buhar saymaz), ust sinirli.
+     * Hesap [WaterTarget]'ta; hatirlatma ve rapor ayni fonksiyonu kullanir.
+     */
+    fun waterGoal(baseMl: Int, epochDay: Long, activities: List<ActivityLog>, creatine: Boolean = false): WaterGoal {
+        val g = WaterTarget.forDay(baseMl, creatine, epochDay, activities)
+        return WaterGoal(g.baseMl, g.bonusMl, g.creatineMl, g.saunaMl, g.swimMl)
     }
 
     // ---- Durum metni ----

@@ -39,7 +39,7 @@ import kotlin.math.roundToLong
 
 /** Haftalık sekme: bu hafta özeti, gün bazlı tonaj, geçen haftayla karşılaştırma ve aktivite süreleri. */
 @Composable
-fun WeeklyScreen(vm: GymViewModel, modifier: Modifier = Modifier) {
+fun WeeklyScreen(vm: GymViewModel, modifier: Modifier = Modifier, onOpenReport: () -> Unit = {}) {
     val entries by vm.entries.collectAsState()
     val days by vm.planDays.collectAsState()
     val activities by vm.activities.collectAsState()
@@ -66,6 +66,8 @@ fun WeeklyScreen(vm: GymViewModel, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(4.dp))
+
+        WeeklyReportCard(vm, onOpenReport)
 
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ProgressRingCard(

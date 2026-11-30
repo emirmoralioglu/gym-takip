@@ -3,6 +3,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Dinlenme sayaci: bildirim (API 33+ calisma zamani izni) ve arka planda bitis alarmi. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <!-- Sohbet asistani: kullanicinin sectigi saglayiciya HTTPS istegi. Release'te cleartext kapali (varsayilan). -->
@@ -28,6 +29,15 @@
         </activity>
 
         <receiver android:name=".rest.RestAlarmReceiver" android:exported="false" />
+
+        <!-- Hatirlatmalar (su, haftalik ozet, uyku): alarm zinciri, su bildirimi eylemleri, acilista yeniden kurma. -->
+        <receiver android:name=".reminder.ReminderReceiver" android:exported="false" />
+        <receiver android:name=".reminder.WaterActionReceiver" android:exported="false" />
+        <receiver android:name=".reminder.ReminderBootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Asistan: kamera fotografi icin gecici dosya paylasimi (yalniz cacheDir/camera). -->
         <provider
