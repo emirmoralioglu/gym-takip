@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,13 +41,18 @@ import java.time.LocalDate
 
 /** İlerleme sekmesi: Rekorlar ve Gelişim (egzersiz grafiği). */
 @Composable
-fun ProgressScreen(vm: GymViewModel, modifier: Modifier = Modifier) {
+fun ProgressScreen(vm: GymViewModel, modifier: Modifier = Modifier, openCalendar: Boolean = false, onCalendarOpened: () -> Unit = {}) {
     val entries by vm.entries.collectAsState()
     val list = entries
-    var section by rememberSaveable { mutableIntStateOf(0) }
+    var section by rememberSaveable { mutableIntStateOf(if (openCalendar) 3 else 0) }
+    // Gecmis cipi: takvim (varsayilan) ya da duz liste.
+    var calendarMode by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(openCalendar) {
+        if (openCalendar) { section = 3; calendarMode = true; onCalendarOpened() }
+    }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
 
-    ScreenColumn(modifier, scrollable = section != 3) {
+    ScreenColumn(modifier, scrollable = section != 3 || calendarMode) {
         Text(stringResource(R.string.tab_progress), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
         if (list == null) {
             Text(stringResource(R.string.screens_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -61,7 +67,10 @@ fun ProgressScreen(vm: GymViewModel, modifier: Modifier = Modifier) {
             0 -> RecordsSection(list) { name -> selected = name; section = 1 }
             1 -> ChartSection(list, selected) { selected = it }
             2 -> BodySection(vm)
-            else -> HistoryAllSection(vm, list)
+            else -> {
+                HistoryModeToggle(calendarMode) { calendarMode = it }
+                if (calendarMode) HistoryCalendarSection(vm, list) else HistoryAllSection(vm, list)
+            }
         }
     }
 }

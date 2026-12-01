@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="calendar_chip_calendar">Takvim</string>
+    <string name="calendar_chip_list">Liste</string>
+    <string name="calendar_prev_month">Önceki ay</string>
+    <string name="calendar_next_month">Sonraki ay</string>
+    <string name="calendar_this_month">Bu ay</string>
+    <string name="calendar_summary">%1$s: %2$d antrenman günü · %3$s kg</string>
+    <string name="calendar_cell_desc">%1$d %2$s, %3$d kayıt</string>
+    <string name="calendar_cell_desc_empty">%1$d %2$s, kayıt yok</string>
+    <string name="calendar_cell_desc_future">%1$d %2$s, henüz gelmedi</string>
+    <string name="calendar_today_suffix">, bugün</string>
+    <string name="calendar_selected_suffix">, seçili</string>
+    <string name="calendar_add_title">Kayıt ekle</string>
+    <string name="calendar_add">Bu güne kayıt ekle</string>
+    <string name="calendar_edit">Düzenle</string>
+    <string name="calendar_empty_day">Bu günde kayıt yok.</string>
+    <string name="calendar_legend">Koyu: 5+ kayıt · Açık: antrenman · Nokta: yalnız aktivite</string>
+    <string name="calendar_open_history">Geçmiş antrenmanlar</string>
+    <string-array name="calendar_weekdays_short">
+        <item>Pzt</item>
+        <item>Sal</item>
+        <item>Çar</item>
+        <item>Per</item>
+        <item>Cum</item>
+        <item>Cmt</item>
+        <item>Paz</item>
+    </string-array>
+</resources>

@@ -48,7 +48,7 @@ import kotlin.math.roundToLong
 
 /** Antrenman sekmesi: hafta özeti, bugünün kartı ve gün klasörlerine giriş. */
 @Composable
-fun WorkoutScreen(vm: GymViewModel, onOpenDay: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun WorkoutScreen(vm: GymViewModel, onOpenDay: (Int) -> Unit, modifier: Modifier = Modifier, onOpenHistory: () -> Unit = {}) {
     val entries by vm.entries.collectAsState()
     val days by vm.planDays.collectAsState()
     val exercises by vm.planExercises.collectAsState()
@@ -139,6 +139,7 @@ fun WorkoutScreen(vm: GymViewModel, onOpenDay: (Int) -> Unit, modifier: Modifier
                 }
             }
         }
+        SecondaryButton(stringResource(R.string.calendar_open_history), onClick = onOpenHistory, modifier = Modifier.fillMaxWidth(), icon = GymIcons.Today)
     }
 }
 
