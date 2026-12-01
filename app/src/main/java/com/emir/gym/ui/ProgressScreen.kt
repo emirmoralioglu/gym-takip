@@ -1,5 +1,6 @@
 package com.emir.gym.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -53,12 +54,22 @@ fun ProgressScreen(vm: GymViewModel, modifier: Modifier = Modifier, openCalendar
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
 
     ScreenColumn(modifier, scrollable = section != 3 || calendarMode) {
-        Text(stringResource(R.string.tab_progress), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+        val focus = section == 3
+        // Gecmis odak modu: cipler gizlenir, geri oku + baslik gosterilir; geri Rekorlar'a doner.
+        BackHandler(enabled = focus) { section = 0 }
+        if (focus) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                ChatIconButton(AssistantIcons.Back, stringResource(R.string.asst_back), onClick = { section = 0 })
+                Text(stringResource(R.string.history_chip), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+            }
+        } else {
+            Text(stringResource(R.string.tab_progress), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
         if (list == null) {
             Text(stringResource(R.string.screens_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@ScreenColumn
         }
-        ChipRow(
+        if (!focus) ChipRow(
             listOf(stringResource(R.string.progress_records), stringResource(R.string.progress_chart), stringResource(R.string.body_chip), stringResource(R.string.history_chip)),
             selectedIndex = section,
             onSelect = { section = it },
