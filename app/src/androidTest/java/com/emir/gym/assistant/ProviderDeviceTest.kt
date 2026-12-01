@@ -104,7 +104,7 @@ class ProviderDeviceTest {
 
     @Test fun geminiAndOpenAiOverLocalhostCleartext() = runBlocking {
         TinyServer(listOf(200 to """{"candidates":[{"content":{"parts":[{"text":"g"}]},"finishReason":"STOP"}]}""")).use { s ->
-            val r = GeminiProvider("test-key-123", s.url).complete(req("gemini-2.5-flash"))
+            val r = GeminiProvider("test-key-123", s.url).complete(req("gemini-3.5-flash-lite"))
             assertEquals("g", r.text)
             assertTrue(s.heads.single().lowercase().contains("x-goog-api-key: test-key-123"))
         }

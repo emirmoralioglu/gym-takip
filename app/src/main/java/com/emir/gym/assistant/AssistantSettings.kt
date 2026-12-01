@@ -41,6 +41,13 @@ object ConfigRules {
         return t
     }
 
+    /** Kaldirilmis ya da eski varsayilan Gemini modelleri; kayitliysa yeni varsayilana tasinir. */
+    val RETIRED_GEMINI_MODELS = listOf("gemini-2.5-flash", "gemini-2.5-pro", "gemini-2.0-flash", "gemini-2.0-flash-lite")
+
+    /** Saf: kayitli deger Gemini icin kaldirilmis listedeyse yeni varsayilan; baska/ozel adlara dokunulmaz. */
+    fun migrateModel(provider: ProviderId, saved: String): String =
+        if (provider == ProviderId.GEMINI && saved.trim().removePrefix("models/") in RETIRED_GEMINI_MODELS) GeminiWire.DEFAULT_MODEL else saved
+
     fun validLimit(n: Int?) = n == null || n in minimumUsableLimit()..MAX_DAILY_LIMIT
 }
 
@@ -75,7 +82,8 @@ class AssistantSettings(context: Context, private val allowLocalCleartext: Boole
         )
     }
 
-    fun modelOf(p: ProviderId): String = prefs.getString("model_${p.name}", null)?.takeIf { it.isNotBlank() } ?: defaultModel(p)
+    fun modelOf(p: ProviderId): String =
+        prefs.getString("model_${p.name}", null)?.takeIf { it.isNotBlank() }?.let { ConfigRules.migrateModel(p, it) } ?: defaultModel(p)
     fun limitOf(p: ProviderId): Int? = if (prefs.contains("limit_${p.name}")) prefs.getInt("limit_${p.name}", 0) else null
 
     private fun commit(block: SharedPreferences.Editor.() -> Unit) {

@@ -30,10 +30,10 @@ class GeminiServerTest {
 
     @Test fun textReplyAndHeaders() = runBlocking {
         FakeServer { ex, _ -> FakeServer.reply(ex, 200, """{"candidates":[{"content":{"parts":[{"text":"Merhaba"}]},"finishReason":"STOP"}]}""") }.use { s ->
-            val r = provider(s.url).complete(simpleReq("gemini-2.5-flash"))
+            val r = provider(s.url).complete(simpleReq("gemini-3.5-flash-lite"))
             assertEquals("Merhaba", r.text)
             val rec = s.requests.single()
-            assertEquals("/models/gemini-2.5-flash:generateContent", rec.path)
+            assertEquals("/models/gemini-3.5-flash-lite:generateContent", rec.path)
             assertEquals(KEY, rec.headers["x-goog-api-key"])
             assertFalse("anahtar URL'de olmamali", rec.path.contains(KEY))
             assertFalse("anahtar govdede olmamali", rec.body.contains(KEY))
@@ -44,7 +44,7 @@ class GeminiServerTest {
         val call = """{"candidates":[{"content":{"role":"model","parts":[{"functionCall":{"name":"add_water","args":{"ml":250}}}]},"finishReason":"STOP"}]}"""
         val fin = """{"candidates":[{"content":{"role":"model","parts":[{"text":"Öneri sunuldu"}]},"finishReason":"STOP"}]}"""
         FakeServer(FakeServer.sequence(200 to call, 200 to fin)).use { s ->
-            val rig = Rig({ _, k -> GeminiProvider(k, s.url, 2_000, 5_000) }, AssistantConfig(ProviderId.GEMINI, "gemini-2.5-flash", "medium", "", false, true, false, null))
+            val rig = Rig({ _, k -> GeminiProvider(k, s.url, 2_000, 5_000) }, AssistantConfig(ProviderId.GEMINI, "gemini-3.5-flash-lite", "medium", "", false, true, false, null))
             val o = rig.engine.send("250 ml su ekle")
             assertTrue(o.error?.message, o.ok)
             assertEquals("Öneri sunuldu", o.text)

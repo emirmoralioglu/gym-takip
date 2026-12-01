@@ -34,7 +34,13 @@ object ErrorMapper {
     fun fromHttp(status: Int, retryAfter: String? = null, body: String? = null, provider: ProviderId? = null): AssistantError {
         val b = body?.lowercase().orEmpty()
         val wait = retryAfter?.trim()?.toDoubleOrNull()?.takeIf { it >= 0 && it.isFinite() }?.let { Math.ceil(it).toInt() }
+        val geminiModelGone = provider == ProviderId.GEMINI &&
+            (status == 404 || (status == 403 || status == 400) && "model" in b)
         return when {
+            geminiModelGone -> AssistantError(
+                Kind.MODEL_NOT_FOUND,
+                "Bu model bulunamadı ya da artık kullanılamıyor. Ayarlar > Asistan'da model adını güncelle (örn. ${GeminiWire.DEFAULT_MODEL}).",
+            )
             status == 401 || status == 403 ->
                 AssistantError(Kind.UNAUTHORIZED, "API anahtarı geçersiz ya da bu işlem için yetkisiz. Anahtarı kontrol et.")
             status == 402 ->
