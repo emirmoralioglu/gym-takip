@@ -23,6 +23,11 @@ data class DaySummary(val entryCount: Int, val activityCount: Int) {
     val isEmpty: Boolean get() = entryCount == 0 && activityCount == 0
 }
 
+sealed interface DayDeleteDecision {
+    data object Proceed : DayDeleteDecision
+    data class Mismatch(val actual: DaySummary) : DayDeleteDecision
+}
+
 /** Tum kayitlar ekrani: gruplama, arama, duzenleme dogrulama. Android'siz. */
 object HistoryAllLogic {
     /** Hareket adina gore harf katlamali eslesme; bos sorgu hepsini alir. */
@@ -48,6 +53,20 @@ object HistoryAllLogic {
     /** Bir gunun silinecek satir sayilari (silmeden once gosterilir). */
     fun daySummary(epochDay: Long, entries: List<WorkoutEntry>, activities: List<ActivityLog>): DaySummary =
         DaySummary(entries.count { it.epochDay == epochDay }, activities.count { it.epochDay == epochDay })
+
+    /** Arama aciksa kartta yalniz eslesen kayitlar gorunur; o durumda "Gunu sil" sunulmaz. */
+    fun canDeleteDay(query: String): Boolean = ExerciseCatalog.key(query).isEmpty()
+
+    /**
+     * Silme aninda karar: onayda gosterilen sayilar ve isaretlenen id'ler gercek (DB) durumla
+     * birebir uyusmuyorsa silinmez (arada kayit eklenmis/silinmis).
+     */
+    fun decideDayDelete(
+        expected: DaySummary, markedIds: Set<Long>, actualIds: Set<Long>, actualActivities: Int,
+    ): DayDeleteDecision {
+        val actual = DaySummary(actualIds.size, actualActivities)
+        return if (actualIds == markedIds && actual == expected) DayDeleteDecision.Proceed else DayDeleteDecision.Mismatch(actual)
+    }
 
     /** "Bench press 3×8 @ 60" (kg 0 ise "@" yok). */
     fun entryLabel(e: WorkoutEntry): String {

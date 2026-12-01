@@ -14,7 +14,9 @@
     <string name="history_delete_day_text">%1$s günündeki %2$d antrenman kaydı ve %3$d aktivite kaydı silinecek. Geri alınamaz.</string>
     <string name="history_delete_day_continue">Devam</string>
     <string name="history_delete_day_title2">Emin misin?</string>
-    <string name="history_delete_day_text2">%1$s günündeki tüm kayıtlar silinecek. Bu işlem geri alınamaz.</string>
+    <string name="history_delete_day_text2">%1$s günündeki %2$d antrenman kaydı ve %3$d aktivite kaydı silinecek. Bu işlem geri alınamaz.</string>
+    <string name="history_delete_day_changed">Günün kayıtları değişti, silinmedi. Güncel sayıyı kontrol edip tekrar onayla.</string>
+    <string name="history_edit_group_note">Hareket adını katalog dışı yazarsan kas grubu boş kalır (kategori katalogdan okunur).</string>
     <string name="history_delete_day_confirm">Evet, sil</string>
     <string name="history_delete_entry_text">Bu kayıt silinecek: %1$s. Geri alınamaz</string>
     <string name="history_edit_title">Kaydı düzenle</string>

@@ -82,6 +82,23 @@ class HistoryAllLogicTest {
         assertTrue(HistoryAllLogic.validateEdit(o, wed, thu, "Bench press", "3", "8", "1001", "") is FormResult.Error)
     }
 
+    @Test fun dayDeleteProceedsOnlyWhenIdsAndCountsMatch() {
+        val exp = DaySummary(2, 1)
+        assertEquals(DayDeleteDecision.Proceed, HistoryAllLogic.decideDayDelete(exp, setOf(1, 2), setOf(1, 2), 1))
+        // arada yeni kayit eklendi: bayat id kumesi + sayi farki -> silinmez
+        assertEquals(DayDeleteDecision.Mismatch(DaySummary(3, 1)), HistoryAllLogic.decideDayDelete(exp, setOf(1, 2), setOf(1, 2, 3), 1))
+        // sayi ayni ama id farkli (biri silinip biri eklendi) -> silinmez
+        assertEquals(DayDeleteDecision.Mismatch(DaySummary(2, 1)), HistoryAllLogic.decideDayDelete(exp, setOf(1, 2), setOf(1, 3), 1))
+        // aktivite sayisi degisti -> silinmez
+        assertEquals(DayDeleteDecision.Mismatch(DaySummary(2, 2)), HistoryAllLogic.decideDayDelete(exp, setOf(1, 2), setOf(1, 2), 2))
+    }
+
+    @Test fun deleteDayHiddenWhileSearching() {
+        assertTrue(HistoryAllLogic.canDeleteDay(""))
+        assertTrue(HistoryAllLogic.canDeleteDay("  "))
+        assertTrue(!HistoryAllLogic.canDeleteDay("bench"))
+    }
+
     @Test fun entryLabelFormat() {
         assertEquals("Bench press 3×8 @ 60", HistoryAllLogic.entryLabel(e(1, wed)))
         assertEquals("Bench press 3×8", HistoryAllLogic.entryLabel(e(1, wed, kg = 0.0)))

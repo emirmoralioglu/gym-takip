@@ -73,7 +73,7 @@ fun ColumnScope.HistoryAllSection(vm: GymViewModel, entries: List<WorkoutEntry>)
     var deleting by remember { mutableStateOf<WorkoutEntry?>(null) }
     var deletingAct by remember { mutableStateOf<ActivityLog?>(null) }
     var dayStep1 by remember { mutableStateOf<Long?>(null) }
-    var dayStep2 by remember { mutableStateOf<Long?>(null) }
+    var dayStep2 by remember { mutableStateOf<Pair<Long, DaySummary>?>(null) }
     val months = remember(entries, activities, query) { HistoryAllLogic.group(entries, activities, query) }
     val monthNames = stringArrayResource(R.array.history_months)
 
@@ -102,7 +102,7 @@ fun ColumnScope.HistoryAllSection(vm: GymViewModel, entries: List<WorkoutEntry>)
                         onEdit = { editing = it },
                         onDelete = { deleting = it },
                         onDeleteActivity = { deletingAct = it },
-                        onDeleteDay = { dayStep1 = day.epochDay },
+                        onDeleteDay = if (HistoryAllLogic.canDeleteDay(query)) ({ dayStep1 = day.epochDay }) else null,
                     )
                 }
             }
@@ -142,16 +142,21 @@ fun ColumnScope.HistoryAllSection(vm: GymViewModel, entries: List<WorkoutEntry>)
             title = stringResource(R.string.history_delete_day_title),
             text = stringResource(R.string.history_delete_day_text, dayLabel(LocalDate.ofEpochDay(d), monthNames), s.entryCount, s.activityCount),
             confirmLabel = stringResource(R.string.history_delete_day_continue),
-            onConfirm = { dayStep1 = null; dayStep2 = d },
+            onConfirm = { dayStep1 = null; dayStep2 = d to s },
             onDismiss = { dayStep1 = null },
         )
     }
-    dayStep2?.let { d ->
+    dayStep2?.let { (d, shown) ->
+        val mismatchMsg = stringResource(R.string.history_delete_day_changed)
         ConfirmDialog(
             title = stringResource(R.string.history_delete_day_title2),
-            text = stringResource(R.string.history_delete_day_text2, dayLabel(LocalDate.ofEpochDay(d), monthNames)),
+            text = stringResource(R.string.history_delete_day_text2, dayLabel(LocalDate.ofEpochDay(d), monthNames), shown.entryCount, shown.activityCount),
             confirmLabel = stringResource(R.string.history_delete_day_confirm),
-            onConfirm = { dayStep2 = null; vm.deleteDay(d) },
+            onConfirm = {
+                dayStep2 = null
+                // Silme aninda sayilar degismisse silinmez; guncel sayiyla yeniden onay istenir.
+                vm.deleteDay(d, shown) { vm.notify(mismatchMsg); dayStep1 = d }
+            },
             onDismiss = { dayStep2 = null },
         )
     }
@@ -168,7 +173,7 @@ private fun HistoryDayCard(
     onEdit: (WorkoutEntry) -> Unit,
     onDelete: (WorkoutEntry) -> Unit,
     onDeleteActivity: (ActivityLog) -> Unit,
-    onDeleteDay: () -> Unit,
+    onDeleteDay: (() -> Unit)?,
 ) {
     var menu by remember { mutableStateOf(false) }
     AppCard(Modifier.fillMaxWidth()) {
@@ -182,14 +187,14 @@ private fun HistoryDayCard(
                 }
                 Text(summary, style = NumberStyles.small, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Box {
+            if (onDeleteDay != null) Box {
                 IconButton(onClick = { menu = true }) {
                     Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.history_day_menu))
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.history_delete_day), color = MaterialTheme.colorScheme.error) },
-                        onClick = { menu = false; onDeleteDay() },
+                        onClick = { menu = false; onDeleteDay.invoke() },
                     )
                 }
             }
@@ -273,6 +278,7 @@ private fun HistoryEditDialog(
                     }
                     TextButton(onClick = { pickDate = true }) { Text(stringResource(R.string.history_pick_date)) }
                 }
+                Text(stringResource(R.string.history_edit_group_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             }
         },
