@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="history_chip">Geçmiş</string>
+    <string name="history_search">Hareket ara</string>
+    <string name="history_empty_title">Henüz kayıt yok</string>
+    <string name="history_empty_message">Kaydettiğin antrenmanlar burada, tarihe göre listelenir.</string>
+    <string name="history_no_match_title">Eşleşen kayıt yok</string>
+    <string name="history_no_match_message">Aramayı değiştir ya da temizle.</string>
+    <string name="history_day_summary">%1$s kg · %2$d kayıt</string>
+    <string name="history_day_activity_only">%1$d aktivite</string>
+    <string name="history_day_menu">Gün menüsü</string>
+    <string name="history_delete_day">Günü sil</string>
+    <string name="history_delete_day_title">Gün silinsin mi?</string>
+    <string name="history_delete_day_text">%1$s günündeki %2$d antrenman kaydı ve %3$d aktivite kaydı silinecek. Geri alınamaz.</string>
+    <string name="history_delete_day_continue">Devam</string>
+    <string name="history_delete_day_title2">Emin misin?</string>
+    <string name="history_delete_day_text2">%1$s günündeki tüm kayıtlar silinecek. Bu işlem geri alınamaz.</string>
+    <string name="history_delete_day_confirm">Evet, sil</string>
+    <string name="history_delete_entry_text">Bu kayıt silinecek: %1$s. Geri alınamaz</string>
+    <string name="history_edit_title">Kaydı düzenle</string>
+    <string name="history_exercise_field">Hareket</string>
+    <string name="history_pick_exercise">Listeden seç</string>
+    <string name="history_date_field">Tarih</string>
+    <string name="history_pick_date">Tarihi değiştir</string>
+    <string-array name="history_months">
+        <item>Ocak</item>
+        <item>Şubat</item>
+        <item>Mart</item>
+        <item>Nisan</item>
+        <item>Mayıs</item>
+        <item>Haziran</item>
+        <item>Temmuz</item>
+        <item>Ağustos</item>
+        <item>Eylül</item>
+        <item>Ekim</item>
+        <item>Kasım</item>
+        <item>Aralık</item>
+    </string-array>
+</resources>

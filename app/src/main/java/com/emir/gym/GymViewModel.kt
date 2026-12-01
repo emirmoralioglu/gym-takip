@@ -3,6 +3,7 @@ package com.emir.gym
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.emir.gym.data.ActivityLog
 import com.emir.gym.data.AppDatabase
 import com.emir.gym.data.BodyWeight
@@ -195,6 +196,28 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
             throw e
         }
         core.rows.update { m -> m.mapValues { (_, st) -> if (st.entryId == entry.id) st.copy(entryId = null) else st } }
+    }
+
+    /**
+     * Tum Gecmis > "Gunu sil": o tarihin antrenman ve aktivite kayitlari tek islemde silinir.
+     * delete() ile ayni korumalar: silinen id'ler isaretlenir, bekleyen duzenlemeler bitirilir.
+     */
+    fun deleteDay(epochDay: Long) = run("Gün silinemedi") {
+        val ids = entries.value.orEmpty().filter { it.epochDay == epochDay }.map { it.id }.toSet()
+        deletedIds += ids
+        val pending = core.rows.value.filterValues { it.entryId in ids }.keys.mapNotNull { editJobs.remove(it) }
+        try {
+            pending.forEach { it.cancelAndJoin() }
+            val db = AppDatabase.get(getApplication())
+            db.withTransaction {
+                dao.deleteByDay(epochDay)
+                trackingDao.deleteActivitiesByDay(epochDay)
+            }
+        } catch (e: Exception) {
+            deletedIds -= ids
+            throw e
+        }
+        core.rows.update { m -> m.mapValues { (_, st) -> if (st.entryId in ids) st.copy(entryId = null) else st } }
     }
 
     fun copyEntries(items: List<WorkoutEntry>) = run("Kopyalanamadı") {

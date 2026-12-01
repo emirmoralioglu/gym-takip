@@ -23,6 +23,10 @@ interface WorkoutDao {
     @Delete
     suspend fun delete(entry: WorkoutEntry)
 
+    // Bir gunun tum antrenman kayitlari ("Gunu sil"); aktivite silme ile ayni islemde cagrilir.
+    @Query("DELETE FROM workout_entries WHERE epochDay = :epochDay")
+    suspend fun deleteByDay(epochDay: Long): Int
+
     @Query("SELECT * FROM custom_exercises ORDER BY name")
     fun observeCustom(): Flow<List<CustomExercise>>
 

@@ -18,6 +18,9 @@ interface TrackingDao {
     @Delete
     suspend fun deleteActivity(log: ActivityLog)
 
+    @Query("DELETE FROM activity_logs WHERE epochDay = :epochDay")
+    suspend fun deleteActivitiesByDay(epochDay: Long): Int
+
     @Query("SELECT * FROM meals ORDER BY epochDay DESC, id DESC")
     fun observeMeals(): Flow<List<Meal>>
 
