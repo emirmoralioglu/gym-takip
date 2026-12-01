@@ -85,6 +85,7 @@ fun NutritionScreen(vm: GymViewModel, onOpenSettings: () -> Unit, modifier: Modi
     var deleteMeal by remember { mutableStateOf<Meal?>(null) }
     var deleteWater by remember { mutableStateOf<WaterLog?>(null) }
     var customWater by remember { mutableStateOf(false) }
+    var resetWater by remember { mutableStateOf<WaterSummary?>(null) }
 
     val context = LocalContext.current
     val gate = remember { ClickGate() }
@@ -136,6 +137,8 @@ fun NutritionScreen(vm: GymViewModel, onOpenSettings: () -> Unit, modifier: Modi
             onAdd = { ml -> if (pass()) vm.saveWater(WaterLog(epochDay = epochDay, ml = ml)) },
             onCustom = { customWater = true },
             onDelete = { deleteWater = it },
+            resetLabel = stringResource(if (epochDay == todayDay) R.string.nutr_water_reset_today else R.string.nutr_water_reset_day),
+            onReset = { resetWater = WaterUndoLogic.summary(water, epochDay) },
         )
 
         SectionHeader(stringResource(R.string.nutr_week_section))
@@ -176,6 +179,20 @@ fun NutritionScreen(vm: GymViewModel, onOpenSettings: () -> Unit, modifier: Modi
             confirmLabel = stringResource(R.string.nutr_delete),
             onConfirm = { deleteWater = null; vm.deleteWater(w) },
             onDismiss = { deleteWater = null },
+        )
+    }
+    resetWater?.let { shown ->
+        val changedMsg = stringResource(R.string.nutr_water_reset_changed)
+        ConfirmDialog(
+            title = stringResource(R.string.nutr_water_reset_title),
+            text = stringResource(R.string.nutr_water_reset_text, shown.count, UiFormat.grouped(shown.ml.toLong())),
+            confirmLabel = stringResource(R.string.nutr_water_reset_confirm),
+            onConfirm = {
+                resetWater = null
+                // Silme aninda sayi degismisse silinmez; guncel sayiyla yeniden onay istenir.
+                vm.resetWaterDay(epochDay, shown) { actual -> vm.notify(changedMsg); resetWater = actual.takeUnless { it.isEmpty } }
+            },
+            onDismiss = { resetWater = null },
         )
     }
     if (customWater) {
@@ -256,7 +273,7 @@ private fun MealsCard(ready: Boolean, meals: List<Meal>, onAdd: () -> Unit, onEd
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun WaterCard(ready: Boolean, logs: List<WaterLog>, onAdd: (Int) -> Unit, onCustom: () -> Unit, onDelete: (WaterLog) -> Unit) {
+private fun WaterCard(ready: Boolean, logs: List<WaterLog>, onAdd: (Int) -> Unit, onCustom: () -> Unit, onDelete: (WaterLog) -> Unit, resetLabel: String, onReset: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     AppCard(Modifier.fillMaxWidth()) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -282,6 +299,7 @@ private fun WaterCard(ready: Boolean, logs: List<WaterLog>, onAdd: (Int) -> Unit
                     DeleteButton(stringResource(R.string.nutr_water_delete_title), onClick = { onDelete(w) })
                 }
             }
+            TextButton(onClick = onReset) { Text(resetLabel, color = scheme.error) }
         }
     }
 }

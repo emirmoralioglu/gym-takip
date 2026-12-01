@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_undo">↩</string>
+    <string name="widget_cd_undo_water">Bugünün son su kaydını geri al</string>
+    <string name="rem_water_undo_action">Geri al</string>
+    <string name="rem_water_undone">Geri alındı · %1$d / %2$d ml</string>
+    <string name="nutr_water_reset_today">Bugünün suyunu sıfırla</string>
+    <string name="nutr_water_reset_day">Bu günün suyunu sıfırla</string>
+    <string name="nutr_water_reset_title">Su kayıtları silinsin mi?</string>
+    <string name="nutr_water_reset_text">%1$d kayıt (%2$s ml) silinecek. Geri alınamaz.</string>
+    <string name="nutr_water_reset_confirm">Sıfırla</string>
+    <string name="nutr_water_reset_changed">Kayıtlar değişti; güncel sayıyla yeniden soruluyor</string>
+</resources>

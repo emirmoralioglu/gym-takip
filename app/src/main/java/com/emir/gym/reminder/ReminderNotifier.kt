@@ -102,14 +102,29 @@ object ReminderNotifier {
     }
 
     /** Eylemden sonra: 'Eklendi · X / Y ml'; eylemsiz, kisa sure sonra kendiliginden kalkar. */
-    fun postWaterAdded(ctx: Context, loggedMl: Int, goalMl: Int): Boolean {
-        val n = base(ctx, CH_WATER, ctx.getString(R.string.rem_water_title), ctx.getString(R.string.rem_water_added, loggedMl, goalMl))
+    fun postWaterAdded(ctx: Context, loggedMl: Int, goalMl: Int, undoToken: Long? = null): Boolean {
+        val b = base(ctx, CH_WATER, ctx.getString(R.string.rem_water_title), ctx.getString(R.string.rem_water_added, loggedMl, goalMl))
+            .setContentIntent(open(ctx, 6200, NAV_NUTRITION))
+            .setOnlyAlertOnce(true)
+        // 'Geri al' varsa yaklasik 60 sn gorunur; yoksa eskisi gibi kisa sure.
+        if (undoToken != null) {
+            b.addAction(0, ctx.getString(R.string.rem_water_undo_action), WaterUndoReceiver.pending(ctx, undoToken))
+            b.setTimeoutAfter(UNDO_TIMEOUT_MS)
+        } else b.setTimeoutAfter(8_000)
+        return show(ctx, ID_WATER, b.build(), CH_WATER)
+    }
+
+    /** 'Geri alindi · X / Y ml'; eylemsiz, kisa sure sonra kalkar. */
+    fun postWaterUndone(ctx: Context, loggedMl: Int, goalMl: Int): Boolean {
+        val n = base(ctx, CH_WATER, ctx.getString(R.string.rem_water_title), ctx.getString(R.string.rem_water_undone, loggedMl, goalMl))
             .setContentIntent(open(ctx, 6200, NAV_NUTRITION))
             .setOnlyAlertOnce(true)
             .setTimeoutAfter(8_000)
             .build()
         return show(ctx, ID_WATER, n, CH_WATER)
     }
+
+    const val UNDO_TIMEOUT_MS = 60_000L
 
     fun postWeekly(ctx: Context): Boolean {
         val n = base(ctx, CH_WEEKLY, ctx.getString(R.string.rem_weekly_title), ctx.getString(R.string.rem_weekly_text))

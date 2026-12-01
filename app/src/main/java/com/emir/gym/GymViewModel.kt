@@ -233,6 +233,22 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
         core.rows.update { m -> m.mapValues { (_, st) -> if (st.entryId in ids) st.copy(entryId = null) else st } }
     }
 
+    /**
+     * Beslenme > "Bugunun suyunu sifirla": o gunun tum su kayitlari tek islemde silinir. Sayi/ml silme
+     * aninda yeniden okunur; onaydakiyle uyusmazsa silinmez, onMismatch gercek ozetle cagrilir.
+     */
+    fun resetWaterDay(epochDay: Long, expected: com.emir.gym.ui.WaterSummary, onMismatch: (com.emir.gym.ui.WaterSummary) -> Unit) = run("Su sıfırlanamadı") {
+        val db = AppDatabase.get(getApplication())
+        val decision = db.withTransaction {
+            val logs = trackingDao.getWaterByDay(epochDay)
+            val d = com.emir.gym.ui.WaterUndoLogic.decideReset(expected, com.emir.gym.ui.WaterUndoLogic.summary(logs, epochDay))
+            if (d is com.emir.gym.ui.WaterResetDecision.Proceed) trackingDao.deleteWaterByDay(epochDay)
+            d
+        }
+        if (decision is com.emir.gym.ui.WaterResetDecision.Mismatch) onMismatch(decision.actual)
+        com.emir.gym.widget.WidgetUpdater.requestUpdate(getApplication())
+    }
+
     fun copyEntries(items: List<WorkoutEntry>) = run("Kopyalanamadı") {
         dao.insertAll(items)
         error.value = "${items.size} kayıt bugüne kopyalandı"

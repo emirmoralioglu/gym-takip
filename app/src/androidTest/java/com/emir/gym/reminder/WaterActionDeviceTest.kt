@@ -53,6 +53,60 @@ class WaterActionDeviceTest {
         assertEquals(2, rows().size)
     }
 
+    @Test fun undoDeletesOnlyThatActionsRecordAndOnlyOnce() {
+        val a = System.nanoTime()
+        val b = a + 1
+        assertTrue(runBlocking { WaterActionReceiver.handle(ctx, marker, a) })
+        assertTrue(runBlocking { WaterActionReceiver.handle(ctx, marker, b) })
+        assertEquals(2, rows().size)
+        val keep = rows().minOf { it.id }
+        // Eski bildirimin belirteci artik gecerli degil: hicbir sey silinmez.
+        assertFalse(runBlocking { WaterUndo.undoByToken(ctx, a) })
+        assertEquals(2, rows().size)
+        // Son eylem geri alinir; ikinci tiklama bir sey silmez.
+        assertTrue(runBlocking { WaterUndo.undoByToken(ctx, b) })
+        assertFalse(runBlocking { WaterUndo.undoByToken(ctx, b) })
+        assertEquals(listOf(keep), rows().map { it.id })
+        val n = nm.activeNotifications.first { it.id == ReminderNotifier.ID_WATER }.notification
+        assertTrue(n.extras.getCharSequence("android.text").toString().startsWith("Geri alındı"))
+    }
+
+    @Test fun undoDoesNothingWhenRecordAlreadyDeleted() {
+        val t = System.nanoTime()
+        assertTrue(runBlocking { WaterActionReceiver.handle(ctx, marker, t) })
+        runBlocking { rows().forEach { dao.deleteWater(it) } }
+        assertFalse(runBlocking { WaterUndo.undoByToken(ctx, t) })
+        assertEquals(0, rows().size)
+    }
+
+    @Test fun addedNotificationCarriesUndoActionAndLongTimeout() {
+        val t = System.nanoTime()
+        assertTrue(runBlocking { WaterActionReceiver.handle(ctx, marker, t) })
+        val n = nm.activeNotifications.first { it.id == ReminderNotifier.ID_WATER }.notification
+        assertEquals(listOf("Geri al"), n.actions.map { it.title.toString() })
+        assertTrue(n.timeoutAfter in 50_000L..60_000L)
+    }
+
+    @Test fun widgetUndoRemovesOnlyTodaysLastRecord() {
+        // Bugunun son kaydi (en buyuk id) silinir; dunun kaydina dokunulmaz.
+        val today = java.time.LocalDate.of(2020, 1, 15) // gercek 'bugun' kayitlarina dokunmasin
+        runBlocking {
+            dao.upsertWater(com.emir.gym.data.WaterLog(epochDay = today.minusDays(1).toEpochDay(), ml = marker))
+            dao.upsertWater(com.emir.gym.data.WaterLog(epochDay = today.toEpochDay(), ml = marker))
+            dao.upsertWater(com.emir.gym.data.WaterLog(epochDay = today.toEpochDay(), ml = marker))
+        }
+        val before = rows()
+        assertEquals(3, before.size)
+        assertTrue(runBlocking { WaterUndo.undoLastOfDay(ctx, today) })
+        val after = rows()
+        assertEquals(2, after.size)
+        assertFalse(after.any { it.id == before.maxOf { r -> r.id } })
+        assertEquals(1, after.count { it.epochDay == today.toEpochDay() })
+        assertTrue(runBlocking { WaterUndo.undoLastOfDay(ctx, today) })
+        assertFalse(runBlocking { WaterUndo.undoLastOfDay(ctx, today) }) // bugun kayit kalmadi
+        assertEquals(listOf(today.minusDays(1).toEpochDay()), rows().map { it.epochDay })
+    }
+
     @Test fun invalidAmountWritesNothing() {
         assertFalse(runBlocking { WaterActionReceiver.handle(ctx, 0, 5L) })
         assertFalse(runBlocking { WaterActionReceiver.handle(ctx, 999_999, 6L) })

@@ -42,6 +42,19 @@ interface TrackingDao {
     @Delete
     suspend fun deleteWater(log: WaterLog)
 
+    @Query("SELECT * FROM water_logs WHERE epochDay = :epochDay ORDER BY id")
+    suspend fun getWaterByDay(epochDay: Long): List<WaterLog>
+
+    @Query("SELECT COUNT(*) FROM water_logs WHERE epochDay = :epochDay")
+    suspend fun countWaterByDay(epochDay: Long): Int
+
+    @Query("DELETE FROM water_logs WHERE epochDay = :epochDay")
+    suspend fun deleteWaterByDay(epochDay: Long): Int
+
+    /** Doner: silinen satir (0: kayit zaten yok). */
+    @Query("DELETE FROM water_logs WHERE id = :id")
+    suspend fun deleteWaterById(id: Long): Int
+
     @Query("SELECT * FROM body_weights ORDER BY epochDay")
     fun observeBodyWeights(): Flow<List<BodyWeight>>
 
