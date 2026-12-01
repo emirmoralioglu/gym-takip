@@ -3,6 +3,7 @@ package com.emir.gym
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.emir.gym.data.ActivityLog
 import com.emir.gym.data.AppDatabase
 import com.emir.gym.data.BodyWeight
@@ -195,6 +196,41 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
             throw e
         }
         core.rows.update { m -> m.mapValues { (_, st) -> if (st.entryId == entry.id) st.copy(entryId = null) else st } }
+    }
+
+    /**
+     * Tum Gecmis > "Gunu sil": o tarihin antrenman ve aktivite kayitlari tek islemde silinir.
+     * Id'ler arayuz listesinden degil DB'den okunur; delete() ile ayni korumalar (deletedIds,
+     * bekleyen duzenlemeler icin cancelAndJoin) silmeden ONCE uygulanir. Silme aninda sayilar/id'ler
+     * onaylanan degerle uyusmazsa silinmez, onMismatch gercek sayilarla cagrilir.
+     */
+    fun deleteDay(epochDay: Long, expected: com.emir.gym.ui.DaySummary, onMismatch: (com.emir.gym.ui.DaySummary) -> Unit) = run("Gün silinemedi") {
+        val db = AppDatabase.get(getApplication())
+        val ids = dao.getByDay(epochDay).map { it.id }.toSet()
+        deletedIds += ids
+        var done = false
+        try {
+            val pending = core.rows.value.filterValues { it.entryId in ids }.keys.mapNotNull { editJobs.remove(it) }
+            pending.forEach { it.cancelAndJoin() }
+            val decision = db.withTransaction {
+                val actualIds = dao.getByDay(epochDay).map { it.id }.toSet()
+                val acts = trackingDao.countActivitiesByDay(epochDay)
+                val d = com.emir.gym.ui.HistoryAllLogic.decideDayDelete(expected, ids, actualIds, acts)
+                if (d is com.emir.gym.ui.DayDeleteDecision.Proceed) {
+                    dao.deleteByDay(epochDay)
+                    trackingDao.deleteActivitiesByDay(epochDay)
+                }
+                d
+            }
+            if (decision is com.emir.gym.ui.DayDeleteDecision.Mismatch) {
+                onMismatch(decision.actual)
+                return@run
+            }
+            done = true
+        } finally {
+            if (!done) deletedIds -= ids
+        }
+        core.rows.update { m -> m.mapValues { (_, st) -> if (st.entryId in ids) st.copy(entryId = null) else st } }
     }
 
     fun copyEntries(items: List<WorkoutEntry>) = run("Kopyalanamadı") {

@@ -46,21 +46,22 @@ fun ProgressScreen(vm: GymViewModel, modifier: Modifier = Modifier) {
     var section by rememberSaveable { mutableIntStateOf(0) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
 
-    ScreenColumn(modifier) {
+    ScreenColumn(modifier, scrollable = section != 3) {
         Text(stringResource(R.string.tab_progress), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
         if (list == null) {
             Text(stringResource(R.string.screens_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
             return@ScreenColumn
         }
         ChipRow(
-            listOf(stringResource(R.string.progress_records), stringResource(R.string.progress_chart), stringResource(R.string.body_chip)),
+            listOf(stringResource(R.string.progress_records), stringResource(R.string.progress_chart), stringResource(R.string.body_chip), stringResource(R.string.history_chip)),
             selectedIndex = section,
             onSelect = { section = it },
         )
         when (section) {
             0 -> RecordsSection(list) { name -> selected = name; section = 1 }
             1 -> ChartSection(list, selected) { selected = it }
-            else -> BodySection(vm)
+            2 -> BodySection(vm)
+            else -> HistoryAllSection(vm, list)
         }
     }
 }
