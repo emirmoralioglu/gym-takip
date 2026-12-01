@@ -14,6 +14,7 @@ import com.emir.gym.data.TokenStore
 import com.emir.gym.data.WaterDecision
 import com.emir.gym.data.WaterLog
 import com.emir.gym.data.WaterTarget
+import com.emir.gym.ui.UndoToken
 import com.emir.gym.widget.WidgetUpdater
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -127,14 +128,16 @@ class WaterActionReceiver : BroadcastReceiver() {
             val store = PrefsTokenStore(ctx)
             if (!ActionDedup.claim(store, token)) return false
             try {
-                AppDatabase.get(ctx).trackingDao().upsertWater(WaterLog(epochDay = today.toEpochDay(), ml = ml))
+                val id = AppDatabase.get(ctx).trackingDao().upsertWater(WaterLog(epochDay = today.toEpochDay(), ml = ml))
+                // Bildirimden eklenen kaydin id'si, 'Geri al' icin belirtecle saklanir.
+                if (notify) PrefsUndoStore(ctx).set(UndoToken(token, id))
             } catch (e: Exception) {
                 ActionDedup.release(store, token)
                 Log.w(TAG, "su kaydi yazilamadi", e)
                 return false
             }
             val st = WaterState.load(ctx, today)
-            if (notify) ReminderNotifier.postWaterAdded(ctx, st.loggedMl, st.goalMl)
+            if (notify) ReminderNotifier.postWaterAdded(ctx, st.loggedMl, st.goalMl, undoToken = token)
             WidgetUpdater.requestUpdate(ctx)
             return true
         }

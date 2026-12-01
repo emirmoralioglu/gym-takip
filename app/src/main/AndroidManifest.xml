@@ -33,6 +33,7 @@
         <!-- Hatirlatmalar (su, haftalik ozet, uyku): alarm zinciri, su bildirimi eylemleri, acilista yeniden kurma. -->
         <receiver android:name=".reminder.ReminderReceiver" android:exported="false" />
         <receiver android:name=".reminder.WaterActionReceiver" android:exported="false" />
+        <receiver android:name=".reminder.WaterUndoReceiver" android:exported="false" />
         <!-- Antrenman modu: bildirim eylemleri (set tamam / atla / +30 sn / bitir). -->
         <receiver android:name=".workout.WorkoutActionReceiver" android:exported="false" />
         <receiver android:name=".reminder.ReminderBootReceiver" android:exported="false">

@@ -55,6 +55,7 @@ import com.emir.gym.data.AppDatabase
 import com.emir.gym.data.SettingsStore
 import com.emir.gym.reminder.ReminderNotifier
 import com.emir.gym.reminder.WaterActionReceiver
+import com.emir.gym.reminder.WaterUndo
 import com.emir.gym.rest.PrefsEndStore
 import java.time.Instant
 import java.time.LocalDate
@@ -165,15 +166,27 @@ class AddWaterAction : ActionCallback {
     }
 }
 
+/** '↩': bugunun en son su kaydini siler (bugun kayit yoksa hicbir sey yapmaz). */
+class UndoWaterAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val app = context.applicationContext
+        // Ekleme dokunusundan ayri anahtar: hizli 'ekle sonra geri al' calisir, hizli cift geri al engellenir.
+        if (!WidgetClicks.accept(app, System.currentTimeMillis(), WidgetClicks.KEY_UNDO)) return
+        WaterUndo.undoLastOfDay(app)
+    }
+}
+
 /** Son kabul edilen su dokunusu zamani (kalici; surec olse de cift dokunus korunur). */
 object WidgetClicks {
     private val lock = Any()
+    const val KEY_ADD = "last"
+    const val KEY_UNDO = "last_undo"
 
-    fun accept(ctx: Context, nowMs: Long): Boolean = synchronized(lock) {
+    fun accept(ctx: Context, nowMs: Long, key: String = KEY_ADD): Boolean = synchronized(lock) {
         val p = ctx.getSharedPreferences("widget_clicks", Context.MODE_PRIVATE)
-        val last = if (p.contains("last")) p.getLong("last", 0L) else null
+        val last = if (p.contains(key)) p.getLong(key, 0L) else null
         if (!WidgetLogic.clickAllowed(last, nowMs)) return false
-        p.edit().putLong("last", nowMs).commit()
+        p.edit().putLong(key, nowMs).commit()
         true
     }
 }
@@ -297,12 +310,28 @@ private fun ColumnScope.WaterBlock(ctx: Context, s: WidgetState, wide: Boolean) 
             Spacer(GlanceModifier.width(8.dp))
             WaterButton(ctx, 500, GlanceModifier.defaultWeight())
         }
+        Spacer(GlanceModifier.width(8.dp))
+        UndoButton(ctx, if (wide) GlanceModifier.width(44.dp) else GlanceModifier.width(36.dp))
     }
     if (wide) {
         // Protein, sol sutunda (PlanBlock) gosterilir.
     } else {
         Spacer(GlanceModifier.height(4.dp))
         ProteinLine(ctx, s)
+    }
+}
+
+@Composable
+private fun UndoButton(ctx: Context, modifier: GlanceModifier) {
+    Box(
+        modifier = modifier
+            .height(30.dp)
+            .background(ImageProvider(R.drawable.widget_btn_bg))
+            .clickable(actionRunCallback<UndoWaterAction>())
+            .semantics { contentDescription = ctx.getString(R.string.widget_cd_undo_water) },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(ctx.getString(R.string.widget_undo), style = TextStyle(color = c(LimeInk), fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
     }
 }
 
