@@ -97,6 +97,8 @@ private fun GymApp(vm: GymViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Açık gün klasörünün hafta günü (1..7); null = Antrenman ana ekranı.
     var folder by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Antrenman ana ekranindaki "Gecmis antrenmanlar" kisayolu: Ilerleme > Gecmis > Takvim.
+    var openCalendar by remember { mutableStateOf(false) }
     // Asistan katmanlari (yigin): "", "chat", "settings", "chat,settings". Geri tusu en ustteki katmani kapatir.
     var overlay by rememberSaveable { mutableStateOf("") }
     val layers = overlay.split(',').filter { it.isNotEmpty() }
@@ -183,11 +185,11 @@ private fun GymApp(vm: GymViewModel) {
         when (tab) {
             0 -> {
                 val f = folder
-                if (f == null) WorkoutScreen(vm, onOpenDay = { folder = it }, modifier = m)
+                if (f == null) WorkoutScreen(vm, onOpenDay = { folder = it }, modifier = m, onOpenHistory = { openCalendar = true; tab = 2 })
                 else DayFolderScreen(vm, f, onBack = { folder = null }, modifier = m)
             }
             1 -> WeeklyScreen(vm, m, onOpenReport = { push("report") })
-            2 -> ProgressScreen(vm, m)
+            2 -> ProgressScreen(vm, m, openCalendar = openCalendar, onCalendarOpened = { openCalendar = false })
             3 -> NutritionScreen(vm, onOpenSettings = { tab = SETTINGS_TAB }, modifier = m)
             else -> SettingsScreen(vm, m, onOpenAssistantSettings = { push("settings") })
         }

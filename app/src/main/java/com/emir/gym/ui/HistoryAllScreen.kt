@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
@@ -64,16 +65,23 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Ilerleme > Gecmis: tum antrenman ve aktivite kayitlari, ay basliklariyla; duzenle / sil / gunu sil. */
+/** Duzenle / ekle / sil / gunu sil diyaloglarinin durumu; liste ve takvim ayni yolu kullanir. */
+class HistoryActionState {
+    var editing by mutableStateOf<WorkoutEntry?>(null)
+    /** Takvimden "Bu gune kayit ekle": secili gun. */
+    var addingDay by mutableStateOf<Long?>(null)
+    var deleting by mutableStateOf<WorkoutEntry?>(null)
+    var deletingAct by mutableStateOf<ActivityLog?>(null)
+    var dayStep1 by mutableStateOf<Long?>(null)
+    var dayStep2 by mutableStateOf<Pair<Long, DaySummary>?>(null)
+}
+
+/** Ilerleme > Gecmis > Liste: tum antrenman ve aktivite kayitlari, ay basliklariyla; duzenle / sil / gunu sil. */
 @Composable
 fun ColumnScope.HistoryAllSection(vm: GymViewModel, entries: List<WorkoutEntry>) {
     val activities by vm.activities.collectAsState()
-    val custom by vm.customExercises.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
-    var editing by remember { mutableStateOf<WorkoutEntry?>(null) }
-    var deleting by remember { mutableStateOf<WorkoutEntry?>(null) }
-    var deletingAct by remember { mutableStateOf<ActivityLog?>(null) }
-    var dayStep1 by remember { mutableStateOf<Long?>(null) }
-    var dayStep2 by remember { mutableStateOf<Pair<Long, DaySummary>?>(null) }
+    val st = remember { HistoryActionState() }
     val months = remember(entries, activities, query) { HistoryAllLogic.group(entries, activities, query) }
     val monthNames = stringArrayResource(R.array.history_months)
 
@@ -99,75 +107,90 @@ fun ColumnScope.HistoryAllSection(vm: GymViewModel, entries: List<WorkoutEntry>)
                 items(m.days, key = { "d${it.epochDay}" }) { day ->
                     HistoryDayCard(
                         day, monthNames,
-                        onEdit = { editing = it },
-                        onDelete = { deleting = it },
-                        onDeleteActivity = { deletingAct = it },
-                        onDeleteDay = if (HistoryAllLogic.canDeleteDay(query)) ({ dayStep1 = day.epochDay }) else null,
+                        onEdit = { st.editing = it },
+                        onDelete = { st.deleting = it },
+                        onDeleteActivity = { st.deletingAct = it },
+                        onDeleteDay = if (HistoryAllLogic.canDeleteDay(query)) ({ st.dayStep1 = day.epochDay }) else null,
                     )
                 }
             }
         }
     }
-
     // Diyaloglar liste disinda tutulur: satir yeniden kullanilsa da durum kaybolmaz.
-    editing?.let { e ->
+    HistoryDialogs(vm, entries, activities, st)
+}
+
+/** Duzenleme, ekleme, silme ve iki asamali "gunu sil" diyaloglari (mevcut vm yollariyla). */
+@Composable
+fun HistoryDialogs(vm: GymViewModel, entries: List<WorkoutEntry>, activities: List<ActivityLog>, st: HistoryActionState) {
+    val custom by vm.customExercises.collectAsState()
+    val monthNames = stringArrayResource(R.array.history_months)
+    st.editing?.let { e ->
         HistoryEditDialog(
             entry = e, custom = custom, vm = vm,
-            onSave = { vm.save(it); editing = null },
-            onDismiss = { editing = null },
+            onSave = { vm.save(it); st.editing = null },
+            onDismiss = { st.editing = null },
         )
     }
-    deleting?.let { e ->
+    st.addingDay?.let { d ->
+        HistoryEditDialog(
+            entry = WorkoutEntry(epochDay = d, exercise = "", sets = 0, reps = 0, weightKg = 0.0), custom = custom, vm = vm,
+            title = stringResource(R.string.calendar_add_title),
+            onSave = { vm.save(it); st.addingDay = null },
+            onDismiss = { st.addingDay = null },
+        )
+    }
+    st.deleting?.let { e ->
         ConfirmDialog(
             title = stringResource(R.string.screens_delete_record_title),
             text = stringResource(R.string.history_delete_entry_text, HistoryAllLogic.entryLabel(e)),
             confirmLabel = stringResource(R.string.screens_delete),
-            onConfirm = { deleting = null; vm.delete(e) },
-            onDismiss = { deleting = null },
+            onConfirm = { st.deleting = null; vm.delete(e) },
+            onDismiss = { st.deleting = null },
         )
     }
-    deletingAct?.let { a ->
+    st.deletingAct?.let { a ->
         ConfirmDialog(
             title = stringResource(R.string.screens_delete_record_title),
             text = stringResource(R.string.screens_delete_activity_text, activityLabel(a.type), a.minutes),
             confirmLabel = stringResource(R.string.screens_delete),
-            onConfirm = { deletingAct = null; vm.deleteActivity(a) },
-            onDismiss = { deletingAct = null },
+            onConfirm = { st.deletingAct = null; vm.deleteActivity(a) },
+            onDismiss = { st.deletingAct = null },
         )
     }
-    dayStep1?.let { d ->
+    st.dayStep1?.let { d ->
         // Sayilar her seferinde guncel listeden okunur (iki asamali onay arasinda degisebilir).
         val s = HistoryAllLogic.daySummary(d, entries, activities)
         ConfirmDialog(
             title = stringResource(R.string.history_delete_day_title),
             text = stringResource(R.string.history_delete_day_text, dayLabel(LocalDate.ofEpochDay(d), monthNames), s.entryCount, s.activityCount),
             confirmLabel = stringResource(R.string.history_delete_day_continue),
-            onConfirm = { dayStep1 = null; dayStep2 = d to s },
-            onDismiss = { dayStep1 = null },
+            onConfirm = { st.dayStep1 = null; st.dayStep2 = d to s },
+            onDismiss = { st.dayStep1 = null },
         )
     }
-    dayStep2?.let { (d, shown) ->
+    st.dayStep2?.let { (d, shown) ->
         val mismatchMsg = stringResource(R.string.history_delete_day_changed)
         ConfirmDialog(
             title = stringResource(R.string.history_delete_day_title2),
             text = stringResource(R.string.history_delete_day_text2, dayLabel(LocalDate.ofEpochDay(d), monthNames), shown.entryCount, shown.activityCount),
             confirmLabel = stringResource(R.string.history_delete_day_confirm),
             onConfirm = {
-                dayStep2 = null
+                st.dayStep2 = null
                 // Silme aninda sayilar degismisse silinmez; guncel sayiyla yeniden onay istenir.
-                vm.deleteDay(d, shown) { vm.notify(mismatchMsg); dayStep1 = d }
+                vm.deleteDay(d, shown) { vm.notify(mismatchMsg); st.dayStep1 = d }
             },
-            onDismiss = { dayStep2 = null },
+            onDismiss = { st.dayStep2 = null },
         )
     }
 }
 
 @Composable
-private fun dayLabel(date: LocalDate, monthNames: Array<String>): String =
+internal fun dayLabel(date: LocalDate, monthNames: Array<String>): String =
     "${date.dayOfMonth} ${monthNames[date.monthValue - 1]} ${date.year} · ${weekdayName(date.dayOfWeek.value)}"
 
 @Composable
-private fun HistoryDayCard(
+internal fun HistoryDayCard(
     day: HistoryDay,
     monthNames: Array<String>,
     onEdit: (WorkoutEntry) -> Unit,
@@ -211,6 +234,9 @@ private fun HistoryDayCard(
                         Text(e.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                IconButton(onClick = { onEdit(e) }) {
+                    Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.calendar_edit))
+                }
                 IconButton(onClick = { onDelete(e) }) {
                     Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.screens_delete))
                 }
@@ -244,13 +270,16 @@ private fun HistoryEditDialog(
     vm: GymViewModel,
     onSave: (WorkoutEntry) -> Unit,
     onDismiss: () -> Unit,
+    title: String? = null,
 ) {
     val today = remember { LocalDate.now().toEpochDay() }
     var exercise by remember { mutableStateOf(entry.exercise) }
     var pickedGroup by remember { mutableStateOf<String?>(null) }
-    var sets by remember { mutableStateOf(entry.sets.toString()) }
-    var reps by remember { mutableStateOf(entry.reps.toString()) }
-    var kg by remember { mutableStateOf(FolderLogic.kgText(entry.weightKg)) }
+    // Ekleme kipi (hareket adi bos, id 0): alanlar bos baslar.
+    val isNew = entry.id == 0L && entry.exercise.isBlank()
+    var sets by remember { mutableStateOf(if (isNew) "" else entry.sets.toString()) }
+    var reps by remember { mutableStateOf(if (isNew) "" else entry.reps.toString()) }
+    var kg by remember { mutableStateOf(if (isNew) "" else FolderLogic.kgText(entry.weightKg)) }
     var note by remember { mutableStateOf(entry.note) }
     var day by remember { mutableStateOf(entry.epochDay) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -260,7 +289,7 @@ private fun HistoryEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.history_edit_title)) },
+        title = { Text(title ?: stringResource(R.string.history_edit_title)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 GymField(exercise, { exercise = it; pickedGroup = null; error = null }, stringResource(R.string.history_exercise_field))
