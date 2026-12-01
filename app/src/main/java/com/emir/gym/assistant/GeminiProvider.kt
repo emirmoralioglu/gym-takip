@@ -12,7 +12,9 @@ import kotlinx.coroutines.withContext
  */
 object GeminiWire {
     const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
-    const val DEFAULT_MODEL = "gemini-2.5-flash"
+    const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
+    /** Ayar ekraninda gosterilen oneriler (model alani yine serbest metin). */
+    val SUGGESTED_MODELS = listOf("gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-flash-lite", "gemini-4-hydrogen")
     const val MAX_TOKENS = 4096
 
     private val ALLOWED = setOf("type", "description", "enum", "properties", "required", "items", "minimum", "maximum", "format", "nullable")

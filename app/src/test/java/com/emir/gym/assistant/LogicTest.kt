@@ -176,7 +176,7 @@ class UrlAndConfigTest {
     }
 
     @Test fun modelNames() {
-        assertEquals("gemini-2.5-flash", ConfigRules.cleanModel(ProviderId.GEMINI, "models/gemini-2.5-flash"))
+        assertEquals("gemini-3.5-flash-lite", ConfigRules.cleanModel(ProviderId.GEMINI, "models/gemini-3.5-flash-lite"))
         assertNull(ConfigRules.cleanModel(ProviderId.GEMINI, "a/b"))
         assertEquals("meta-llama/llama-3:free", ConfigRules.cleanModel(ProviderId.OPENAI_COMPAT, "meta-llama/llama-3:free"))
         assertNull(ConfigRules.cleanModel(ProviderId.OPENAI_COMPAT, "bad name"))

@@ -299,6 +299,10 @@ private fun ModelCard(ui: AssistantUiModel, provider: ProviderId, model: String,
             Title(stringResource(R.string.asst_model_title))
             Spacer(Modifier.height(8.dp))
             GymField(text, { text = it.take(100) }, stringResource(R.string.asst_model_field))
+            if (provider == ProviderId.GEMINI) {
+                Spacer(Modifier.height(8.dp))
+                ChipRow(GeminiWire.SUGGESTED_MODELS, GeminiWire.SUGGESTED_MODELS.indexOf(text.trim()), onSelect = { text = GeminiWire.SUGGESTED_MODELS[it] })
+            }
             Spacer(Modifier.height(4.dp))
             Note(
                 if (suggestion != null) stringResource(R.string.asst_model_suggest, suggestion) else stringResource(R.string.asst_model_openai_note),

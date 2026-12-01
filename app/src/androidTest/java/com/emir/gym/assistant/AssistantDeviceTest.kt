@@ -261,7 +261,7 @@ class SettingsDeviceTest {
         assertFalse(c.supportsImages)
         assertTrue(c.supportsTools)
         assertNull(c.dailyLimit)
-        assertEquals("gemini-2.5-flash", s.modelOf(ProviderId.GEMINI))
+        assertEquals("gemini-3.5-flash-lite", s.modelOf(ProviderId.GEMINI))
         assertEquals("", s.modelOf(ProviderId.OPENAI_COMPAT))
 
         assertFalse(s.setBaseUrl("http://openrouter.ai/api/v1"))
