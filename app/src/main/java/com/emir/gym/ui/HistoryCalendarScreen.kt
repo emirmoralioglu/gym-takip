@@ -150,7 +150,7 @@ private fun DayCell(cell: CalendarCell, selected: Boolean, monthName: String, mo
     val scheme = MaterialTheme.colorScheme
     val bg: Color = when (cell.mark) {
         DayMark.WORKOUT_HEAVY -> c.accentFill
-        DayMark.WORKOUT_LIGHT -> c.accentSoft
+        DayMark.WORKOUT_LIGHT -> c.accent.copy(alpha = 0.35f)
         else -> Color.Transparent
     }
     val fg = if (cell.mark == DayMark.WORKOUT_HEAVY) c.onAccentFill else scheme.onSurface
