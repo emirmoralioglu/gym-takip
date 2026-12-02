@@ -148,3 +148,17 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         )
     }
 }
+
+/**
+ * v6 -> v7: vucut fotografi tablosu (+ tarih indeksi). Yalnizca CREATE; mevcut tablolara dokunulmaz, yikici gecis yok.
+ */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `body_photos` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`epochDay` INTEGER NOT NULL, `angle` TEXT NOT NULL, `fileName` TEXT NOT NULL, " +
+                "`thumbName` TEXT NOT NULL, `note` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)"
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_body_photos_epochDay` ON `body_photos` (`epochDay`)")
+    }
+}
