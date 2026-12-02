@@ -92,11 +92,16 @@ class AssistantRepository(
     private val reminders: () -> com.emir.gym.data.ReminderSettings = { com.emir.gym.data.ReminderSettings() },
     private val persistentTracker: () -> Boolean = { false },
     gateway: WriteGateway = RoomWriteGateway(db),
+    /** Antrenman kaydi duzeltme/silme koprusu (ViewModel'in korumali yollari); yoksa antrenman kaydi degistirilemez. */
+    workoutMutator: WorkoutMutator? = null,
+    recordGateway: RecordGateway = RoomRecordGateway(db),
 ) {
     val chat: ChatStore = RoomChatStore(db.chatDao())
     val actions: ActionStore = RoomActionStore(db)
     /** Onay yazicisi: kayit araclari + olcu/profil/plan/ayar ([WriteToolsWriter]). */
-    val writer: RecordWriter = WriteToolsWriter(TrackingRecordWriter(db.trackingDao(), db.workoutDao()), gateway)
+    val writer: RecordWriter = RecordChangeWriter(
+        WriteToolsWriter(TrackingRecordWriter(db.trackingDao(), db.workoutDao()), gateway), recordGateway, workoutMutator,
+    )
 
     fun observeMessages() = db.chatDao().observeMessages()
     fun observeActions() = db.chatDao().observeActions()
@@ -123,15 +128,7 @@ class AssistantRepository(
     }
 
     /** Onay: oneriyi mevcut tablolara yazar. Ayni oneri iki kez uygulanmaz (cift dokunus guvenli). */
-    suspend fun confirm(actionId: Long): ConfirmResult = try {
-        actions.confirmRecording(actionId, writer)
-    } catch (e: kotlinx.coroutines.CancellationException) {
-        throw e
-    } catch (e: WriteRejected) {
-        ConfirmResult.Failed(e.message ?: "Uygulanamadı.")
-    } catch (e: Exception) {
-        ConfirmResult.Failed("Kaydedilemedi.")
-    }
+    suspend fun confirm(actionId: Long): ConfirmResult = actions.confirmSafely(actionId, writer)
 
     /**
      * Duzenlenmis haliyle onay: ayni atomik yoldan, ama yazilan kayit [edited]'dir. Tur ayni olmali ve sinirlar

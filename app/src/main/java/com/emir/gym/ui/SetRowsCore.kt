@@ -12,6 +12,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.ContinuationInterceptor
 
 /** Cekirdegin disariya ihtiyaci: kayit okuma/yazma/silme ve kullaniciya mesaj (Android'siz test icin arayuz). */
 interface SetGateway {
@@ -35,6 +38,8 @@ class SetRowsCore(
     private val gw: SetGateway,
     private val debounceMs: Long = 700L,
 ) {
+    private companion object { const val JOIN_TIMEOUT_MS = 5_000L }
+
     val rows = MutableStateFlow<Map<RowKey, RowState>>(emptyMap())
     internal val pendingRows = mutableSetOf<RowKey>()
     internal val editJobs = mutableMapOf<RowKey, Job>()
@@ -110,6 +115,49 @@ class SetRowsCore(
                 }
             }
         }
+    }
+
+    /** Durum (satirlar, isler, deletedIds) yalnizca kapsamin kendi dagitici iplikten degistirilir (Room islemi icinden de cagrilabilir). */
+    private suspend fun <T> onScope(block: suspend () -> T): T {
+        val ci = scope.coroutineContext[ContinuationInterceptor] ?: return block()
+        return withContext(ci) { block() }
+    }
+
+    /** Bekleyen duzenleme islerini durdurur ve bitmelerini bekler (sinirli: Room islemi icindeysek kilitlenmesin). */
+    private suspend fun stopJobs(jobs: List<Job>) {
+        for (j in jobs) {
+            j.cancel()
+            if (withTimeoutOrNull(JOIN_TIMEOUT_MS) { j.join() } == null) throw IllegalStateException("Bekleyen düzenleme tamamlanamadı; tekrar dene")
+        }
+    }
+
+    /**
+     * Korumali silme (Gecmis ekrani VE asistan ortak yolu): kimlik deletedIds'e girer, bagli satirlarin bekleyen duzenlemeleri
+     * bitirilir (cancelAndJoin), sonra silinir; satir baglantisi kopar. Hatada deletedIds geri alinir ve hata yeniden atilir.
+     */
+    suspend fun deleteEntryGuarded(entry: WorkoutEntry) = onScope {
+        deletedIds += entry.id
+        val pending = rows.value.filterValues { it.entryId == entry.id }.keys.mapNotNull { editJobs.remove(it) }
+        try {
+            stopJobs(pending)
+            gw.deleteEntry(entry)
+        } catch (e: Exception) {
+            deletedIds -= entry.id
+            throw e
+        }
+        rows.update { m -> m.mapValues { (_, st) -> if (st.entryId == entry.id) st.copy(entryId = null) else st } }
+    }
+
+    /**
+     * Korumali guncelleme (asistan duzeltmesi): silinmekte olan kayit yazilmaz; bagli satirlarin bekleyen duzenlemeleri
+     * bitirilir (eski metin yeni degerin ustune yazilmasin), sonra yazilir (rekor bildirimi gateway'de). Satirlar akis
+     * guncellenince reconcile ile (isBoundTo) yeniden kurulur.
+     */
+    suspend fun updateEntryGuarded(entry: WorkoutEntry) = onScope {
+        if (entry.id in deletedIds) throw IllegalStateException("Kayıt silinmekte; güncellenmedi")
+        val pending = rows.value.filterValues { it.entryId == entry.id }.keys.mapNotNull { editJobs.remove(it) }
+        stopJobs(pending)
+        gw.writeEdited(entry, entry.id)
     }
 
     /** Satiri kaldirir, sonraki satirlari kaydirir; bekleyen duzenleme anahtarlari da ayni kaydirmayi alir. */

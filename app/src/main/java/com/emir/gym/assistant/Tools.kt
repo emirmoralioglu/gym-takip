@@ -22,6 +22,8 @@ object ToolDefs {
     const val UPDATE_SETTINGS = "update_settings"
     const val GET_DAY_SUMMARY = "get_day_summary"
     const val GET_TODAY_PLAN = "get_today_plan"
+    const val PROPOSE_EDIT_RECORD = "propose_edit_record"
+    const val PROPOSE_DELETE_RECORD = "propose_delete_record"
 
     /** KAYIT araclari: yalnizca bunlar 'otomatik ekle' ayarindan etkilenir. */
     val RECORD_TOOLS = setOf(ADD_MEAL, ADD_WATER, LOG_BODY_WEIGHT, LOG_ACTIVITY, LOG_WORKOUT, LOG_BODY_MEASUREMENT)
@@ -29,13 +31,16 @@ object ToolDefs {
     /** Profil, plan ve ayar araclari: 'otomatik ekle' acik olsa bile HER ZAMAN onay karti ister. */
     val CONTROL_TOOLS = setOf(UPDATE_PROFILE, EDIT_PLAN, UPDATE_SETTINGS)
 
-    val WRITE_TOOLS = RECORD_TOOLS + CONTROL_TOOLS
+    /** Kayit DUZELTME ve SILME onerileri: 'otomatik ekle' acik olsa bile ASLA onaysiz uygulanmaz. */
+    val CHANGE_TOOLS = setOf(PROPOSE_EDIT_RECORD, PROPOSE_DELETE_RECORD)
+
+    val WRITE_TOOLS = RECORD_TOOLS + CONTROL_TOOLS + CHANGE_TOOLS
 
     /** 'Otomatik ekle' bu araci onaysiz uygulayabilir mi (yalniz kayit araclari). */
     fun autoApplies(name: String): Boolean = name in RECORD_TOOLS
 
     /** Dogrulama icin uygulama verisi (mevcut olcu/profil/plan/ayar) gereken araclar. */
-    val NEEDS_CONTEXT = setOf(LOG_BODY_MEASUREMENT) + CONTROL_TOOLS
+    val NEEDS_CONTEXT = setOf(LOG_BODY_MEASUREMENT) + CONTROL_TOOLS + CHANGE_TOOLS
 
     /** Okuma araclari (PendingAction uretmez): get_day_summary, get_today_plan ve [ReadTools.NAMES]. */
     val READ_TOOLS: Set<String> get() = setOf(GET_DAY_SUMMARY, GET_TODAY_PLAN) + ReadTools.NAMES
@@ -151,7 +156,7 @@ object ToolDefs {
             "Bir günün kalan protein aralığı, kalori, su hedefi ve o gün planlanan antrenman (yemek önerisi için sayılar). Veritabanına yazmaz.",
             """{"type":"object","properties":{"date":$DATE}}""",
         ),
-    ) + WriteToolSpecs.specs).map { it.copy(parametersJson = it.parametersJson.replace(Regex("\\s*\\n\\s*"), "")) }
+    ) + WriteToolSpecs.specs + RecordToolSpecs.specs).map { it.copy(parametersJson = it.parametersJson.replace(Regex("\\s*\\n\\s*"), "")) }
 
     // Arayuzdeki formlarla ayni sinirlar (ActivitySections ozel sabitleri ve SettingsStore kilo siniri).
     const val MAX_KG = 500
@@ -247,6 +252,8 @@ object ToolValidator {
             ToolDefs.UPDATE_PROFILE -> return WriteValidator.profile(args, today, data)
             ToolDefs.EDIT_PLAN -> return WriteValidator.plan(args, today, data)
             ToolDefs.UPDATE_SETTINGS -> return WriteValidator.setting(args, today, data)
+            ToolDefs.PROPOSE_EDIT_RECORD -> return RecordToolValidator.edit(args, today, data)
+            ToolDefs.PROPOSE_DELETE_RECORD -> return RecordToolValidator.delete(args, data)
         }
         val d = when (val r = day(args, today)) { is D.Bad -> return Validation.Invalid(r.msg); is D.Day -> r.epochDay }
         return when (name) {
@@ -354,6 +361,7 @@ object ToolValidator {
                 .put("weightKg", p.weightKg).put("note", p.note)
             is ActionPayload.LogMeasurement, is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting ->
                 WriteCodec.encode(p, o)
+            is EditRecord, is DeleteRecord -> RecordCodec.encode(p, o)
         }
         return Js.str(o)
     }
@@ -377,6 +385,7 @@ object ToolValidator {
                     d, o.get("exercise").asText(), o.get("sets").asInt(), o.get("reps").asInt(),
                     o.get("weightKg").asDouble(), o.get("note")?.asText().orEmpty(),
                 )
+                ToolDefs.PROPOSE_EDIT_RECORD, ToolDefs.PROPOSE_DELETE_RECORD -> RecordCodec.decode(type, d, o)
                 else -> WriteCodec.decode(type, d, o)
             }
         } catch (e: Exception) { null }
@@ -399,6 +408,8 @@ object ToolValidator {
             is ActionPayload.UpdateProfile -> WriteText.profile(p)
             is ActionPayload.EditPlan -> WriteText.plan(p)
             is ActionPayload.UpdateSetting -> WriteText.setting(p)
+            is EditRecord -> RecordText.edit(p)
+            is DeleteRecord -> RecordText.delete(p)
         }
     }
 

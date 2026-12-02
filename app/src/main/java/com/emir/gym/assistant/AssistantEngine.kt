@@ -104,6 +104,7 @@ class AssistantEngine(
             stored = true
         }
 
+        tools.beginTurn() // duzeltme/silme kart sayaci her kullanici mesajinda sifirlanir
         val actionIds = ArrayList<Long>()
         var requests = 0
         var lastText = ""

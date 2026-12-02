@@ -55,6 +55,19 @@ interface TrackingDao {
     @Query("DELETE FROM water_logs WHERE id = :id")
     suspend fun deleteWaterById(id: Long): Int
 
+    // Asistan duzeltme/silme: kayit onay aninda kimligiyle yeniden okunur.
+    @Query("SELECT * FROM meals WHERE id = :id")
+    suspend fun mealById(id: Long): Meal?
+
+    @Query("SELECT * FROM water_logs WHERE id = :id")
+    suspend fun waterById(id: Long): WaterLog?
+
+    @Query("SELECT * FROM activity_logs WHERE id = :id")
+    suspend fun activityById(id: Long): ActivityLog?
+
+    @Query("SELECT * FROM body_weights WHERE epochDay = :epochDay")
+    suspend fun bodyWeightOn(epochDay: Long): BodyWeight?
+
     @Query("SELECT * FROM body_weights ORDER BY epochDay")
     fun observeBodyWeights(): Flow<List<BodyWeight>>
 

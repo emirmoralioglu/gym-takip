@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Faz 20: asistan kayit duzeltme ve silme onay kartlari. -->
+    <string name="asst_ed_card_edit">Düzeltilecek kayıt</string>
+    <string name="asst_ed_card_delete">Silinecek kayıt</string>
+    <string name="asst_ed_irreversible">Geri alınamaz.</string>
+    <string name="asst_ed_confirm_edit_note">Onaylamazsan kayıt değişmez.</string>
+    <string name="asst_ed_delete">Sil</string>
+    <string name="asst_ed_cancel">Vazgeç</string>
+    <string name="asst_ed_badge_edited">Düzeltildi</string>
+    <string name="asst_ed_badge_deleted">Silindi</string>
+    <string name="asst_ed_edited_toast">Düzeltildi: %1$s</string>
+    <string name="asst_ed_deleted_toast">Silindi: %1$s</string>
+</resources>

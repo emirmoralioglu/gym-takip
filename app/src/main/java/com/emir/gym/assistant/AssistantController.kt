@@ -27,6 +27,8 @@ class AssistantController(
     private val scope: CoroutineScope,
     /** Ayarlar ekraniyla AYNI ornek (StateFlow'lar guncel kalsin); verilmezse yeni ornek. */
     private val settingsStore: com.emir.gym.data.SettingsStore = com.emir.gym.data.SettingsStore(app),
+    /** Antrenman kaydi duzeltme/silme koprusu (ViewModel'in korumali yollari). */
+    workoutMutator: WorkoutMutator? = null,
     goals: () -> NutritionGoals,
 ) {
     private val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -38,6 +40,8 @@ class AssistantController(
         reminders = { settingsStore.reminders.value },
         persistentTracker = { com.emir.gym.reminder.WaterTracker.isEnabled(app) },
         gateway = RoomWriteGateway(AppDatabase.get(app), settingsStore, app),
+        workoutMutator = workoutMutator,
+        recordGateway = RoomRecordGateway(AppDatabase.get(app), app),
     )
     val settings = AssistantSettings(app, allowLocalCleartext = debuggable)
     val keys = ApiKeyStore(app)

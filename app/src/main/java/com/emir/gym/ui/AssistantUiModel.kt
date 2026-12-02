@@ -10,6 +10,9 @@ import com.emir.gym.assistant.ActionPayload
 import com.emir.gym.assistant.AssistantController
 import com.emir.gym.assistant.ChatMessage
 import com.emir.gym.assistant.ConfirmResult
+import com.emir.gym.assistant.DeleteRecord
+import com.emir.gym.assistant.EditRecord
+import com.emir.gym.assistant.RecordKind
 import com.emir.gym.assistant.ImageException
 import com.emir.gym.assistant.PreparedImage
 import com.emir.gym.assistant.ProviderId
@@ -247,7 +250,15 @@ class AssistantUiModel(
         when (r) {
             is ConfirmResult.Confirmed -> {
                 val tab = payload?.let { ActionTargets.tabFor(it) }
-                say(str(if (payload != null && ActionTargets.isControl(payload)) R.string.asst_wt_applied_toast else R.string.asst_added_toast, r.summary) + (r.record?.let { "\n$it" } ?: ""), payload?.let { str(ActionTargets.labelRes(it)) }, tab)
+                val res = when {
+                    payload is DeleteRecord -> R.string.asst_ed_deleted_toast
+                    payload is EditRecord -> R.string.asst_ed_edited_toast
+                    payload != null && ActionTargets.isControl(payload) -> R.string.asst_wt_applied_toast
+                    else -> R.string.asst_added_toast
+                }
+                // Silinen kaydi 'gor' kisayolu anlamsiz: yalniz duzeltmede ve eklemede gosterilir.
+                val goable = payload != null && payload !is DeleteRecord
+                say(str(res, r.summary) + (r.record?.let { "\n$it" } ?: ""), if (goable) str(ActionTargets.labelRes(payload!!)) else null, if (goable) tab else null)
             }
             is ConfirmResult.AlreadyConfirmed -> say(str(R.string.asst_already_confirmed))
             is ConfirmResult.AlreadyRejected -> say(str(R.string.asst_already_rejected))
@@ -311,7 +322,18 @@ object ActionTargets {
         is ActionPayload.LogWeight, is ActionPayload.LogMeasurement -> 4
         is ActionPayload.UpdateProfile, is ActionPayload.UpdateSetting -> 4
         is ActionPayload.LogActivity, is ActionPayload.LogWorkout, is ActionPayload.EditPlan -> 0
+        is EditRecord -> tabForKind(p.kind)
+        is DeleteRecord -> tabForKind(p.kind)
     }
+
+    private fun tabForKind(k: RecordKind): Int = when (k) {
+        RecordKind.MEAL, RecordKind.WATER -> 3
+        RecordKind.WEIGHT, RecordKind.MEASUREMENT -> 4
+        RecordKind.WORKOUT, RecordKind.ACTIVITY -> 0
+    }
+
+    /** Kayit duzeltme / silme onerisi: karti ve dugmeleri kendine ozgudur (Duzenle yok). */
+    fun isChange(p: ActionPayload): Boolean = p is EditRecord || p is DeleteRecord
 
     /** Profil, plan ve ayar onerileri: 'Ekle' degil 'Onayla / Uygulandi' dili, Duzenle yok. */
     fun isControl(p: ActionPayload): Boolean =
@@ -322,5 +344,13 @@ object ActionTargets {
         is ActionPayload.LogWeight, is ActionPayload.LogMeasurement -> R.string.asst_see_settings
         is ActionPayload.UpdateProfile, is ActionPayload.UpdateSetting -> R.string.asst_see_settings
         is ActionPayload.LogActivity, is ActionPayload.LogWorkout, is ActionPayload.EditPlan -> R.string.asst_see_workout
+        is EditRecord -> labelForKind(p.kind)
+        is DeleteRecord -> labelForKind(p.kind)
+    }
+
+    private fun labelForKind(k: RecordKind): Int = when (k) {
+        RecordKind.MEAL, RecordKind.WATER -> R.string.asst_see_nutrition
+        RecordKind.WEIGHT, RecordKind.MEASUREMENT -> R.string.asst_see_settings
+        RecordKind.WORKOUT, RecordKind.ACTIVITY -> R.string.asst_see_workout
     }
 }

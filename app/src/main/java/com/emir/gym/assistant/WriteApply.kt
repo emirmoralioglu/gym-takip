@@ -14,7 +14,10 @@ import com.emir.gym.data.ReminderRules
 import com.emir.gym.data.ReminderSettings
 
 /** Onay aninda uygulanamayan oneri: mesaj kullaniciya gosterilir, oneri PENDING'e doner (hicbir sey yazilmaz). */
-class WriteRejected(message: String) : Exception(message)
+open class WriteRejected(message: String) : Exception(message)
+
+/** Duzeltme/silme onerisinin kaydi onay aninda degismis ya da silinmis: hicbir sey yazilmaz, oneri gecersiz olur. */
+class RecordStale(message: String = RecordText.STALE) : WriteRejected(message)
 
 /**
  * Olcu, profil, plan ve ayar yazimlarinin dis dunya yuzeyi (Room + SettingsStore + alarm/widget yan etkileri).

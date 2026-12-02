@@ -81,7 +81,16 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Sohbet asistani (arka plan katmani); ilk kullanimda olusturulur. Arayuz sonraki turda baglanir. */
     val assistant: com.emir.gym.assistant.AssistantController by lazy {
-        com.emir.gym.assistant.AssistantController(app, viewModelScope, settingsStore) { goals.value }
+        com.emir.gym.assistant.AssistantController(app, viewModelScope, settingsStore, workoutMutator = workoutBridge) { goals.value }
+    }
+
+    /**
+     * Asistanin antrenman kaydi duzeltme/silme koprusu: arayuzun KULLANDIGI korumali yollardan gecer (deletedIds,
+     * bekleyen duzenleme islerinin cancelAndJoin'i, satir baglari, rekor bildirimi). Asistan antrenman kaydina DAO ile dokunmaz.
+     */
+    private val workoutBridge = object : com.emir.gym.assistant.WorkoutMutator {
+        override suspend fun update(entry: WorkoutEntry) = core.updateEntryGuarded(entry)
+        override suspend fun delete(entry: WorkoutEntry) = core.deleteEntryGuarded(entry)
     }
 
     /** Sohbet ekraninin durumu (taslak, gorseller, olaylar); ekran dondurmede korunur. */
@@ -184,19 +193,7 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Gecmis ekranindan silme; bagli bir set satiri varsa baglantisi da kaldirilir. */
-    fun delete(entry: WorkoutEntry) = run("Silinemedi") {
-        deletedIds += entry.id
-        val pending = core.rows.value.filterValues { it.entryId == entry.id }.keys.mapNotNull { editJobs.remove(it) }
-        try {
-            // Bekleyen duzenlemeler bitmeden silinmez; silinen kayit geri yazilamaz.
-            pending.forEach { it.cancelAndJoin() }
-            dao.delete(entry)
-        } catch (e: Exception) {
-            deletedIds -= entry.id
-            throw e
-        }
-        core.rows.update { m -> m.mapValues { (_, st) -> if (st.entryId == entry.id) st.copy(entryId = null) else st } }
-    }
+    fun delete(entry: WorkoutEntry) = run("Silinemedi") { core.deleteEntryGuarded(entry) }
 
     /**
      * Tum Gecmis > "Gunu sil": o tarihin antrenman ve aktivite kayitlari tek islemde silinir.
