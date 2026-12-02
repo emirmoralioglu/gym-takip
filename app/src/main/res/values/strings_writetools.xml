@@ -19,4 +19,5 @@
     <string name="asst_wt_f_waist">Bel</string>
     <string name="asst_wt_f_neck">Boyun</string>
     <string name="asst_wt_f_hip">Kalça (isteğe bağlı)</string>
+    <string name="asst_wt_hip_kept">Kalça verilmedi: eski kalça korunur.</string>
 </resources>

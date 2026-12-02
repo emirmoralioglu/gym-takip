@@ -226,7 +226,10 @@ private fun CardSummary(p: ActionPayload) {
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface,
                 )
-                if (p.replaces) Text(stringResource(R.string.asst_wt_overwrite_note), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                if (p.replaces) Text(
+                    stringResource(R.string.asst_wt_overwrite_note) + if (p.hipCm == null) " " + stringResource(R.string.asst_wt_hip_kept) else "",
+                    style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+                )
             }
             is ActionPayload.UpdateProfile -> {
                 com.emir.gym.assistant.WriteText.profileLines(p).forEach {

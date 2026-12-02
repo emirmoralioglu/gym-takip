@@ -86,10 +86,14 @@ class WriteToolsDeviceTest {
         val all = dao.observeAll().first()
         assertEquals(1, all.size)
         assertEquals(84.0, all[0].waistCm!!, 0.0); assertEquals(95.0, all[0].hipCm!!, 0.0)
+        // kalca verilmeyen ayni gun olcusu eski kalcayi korur
+        val id3 = repo.actions.insert(ActionPayload.LogMeasurement(day, 83.0, 37.0, null, true), 3L)
+        assertTrue(repo.confirm(id3) is ConfirmResult.Confirmed)
+        assertEquals(83.0, dao.on(day)!!.waistCm!!, 0.0); assertEquals(95.0, dao.on(day)!!.hipCm!!, 0.0)
         // ikinci onay (hem normal hem duzenlenmis) eskiyi geri getirmez
         assertTrue(repo.confirm(id1) is ConfirmResult.AlreadyConfirmed)
         assertTrue(repo.confirmEdited(id1, ActionPayload.LogMeasurement(day, 60.0, 30.0, null)) is ConfirmResult.AlreadyConfirmed)
-        assertEquals(84.0, dao.on(day)!!.waistCm!!, 0.0)
+        assertEquals(83.0, dao.on(day)!!.waistCm!!, 0.0)
         assertEquals(PendingStatus.CONFIRMED, db.chatDao().action(id1)!!.status)
     }
 
@@ -150,7 +154,7 @@ class WriteToolsDeviceTest {
     }
 
     @Test fun updateSettingsWritesRealStoreAndForbiddenKeyTouchesNothing() = runBlocking {
-        val o = call(ToolDefs.UPDATE_SETTINGS, """{"key":"water_reminder_start","value":"09:00"}""")
+        val o = call(ToolDefs.UPDATE_SETTINGS, """{"setting":"water_reminder_start","value":"09:00"}""")
         assertFalse(o.text, o.isError); assertFalse(o.written) // otomatik ekle acik olsa da onay bekler
         assertEquals(10 * 60, settings.reminders.value.waterStartMin)
         val r = repo.confirm(o.actionId!!)
@@ -159,22 +163,22 @@ class WriteToolsDeviceTest {
         assertEquals(9 * 60, SettingsStore(ctx).reminders.value.waterStartMin) // diskten tekrar okununca da
         assertTrue(repo.confirm(o.actionId!!) is ConfirmResult.AlreadyConfirmed)
 
-        assertTrue(repo.confirm(call(ToolDefs.UPDATE_SETTINGS, """{"key":"water_base_goal_ml","value":3000}""").actionId!!) is ConfirmResult.Confirmed)
+        assertTrue(repo.confirm(call(ToolDefs.UPDATE_SETTINGS, """{"setting":"water_base_goal_ml","value":3000}""").actionId!!) is ConfirmResult.Confirmed)
         assertEquals(3000, settings.goals.value.waterMl)
-        assertTrue(repo.confirm(call(ToolDefs.UPDATE_SETTINGS, """{"key":"calorie_goal","value":2200}""").actionId!!) is ConfirmResult.Confirmed)
+        assertTrue(repo.confirm(call(ToolDefs.UPDATE_SETTINGS, """{"setting":"calorie_goal","value":2200}""").actionId!!) is ConfirmResult.Confirmed)
         assertEquals(2200, settings.goals.value.calories)
-        assertTrue(repo.confirm(call(ToolDefs.UPDATE_SETTINGS, """{"key":"calorie_goal","value":"off"}""").actionId!!) is ConfirmResult.Confirmed)
+        assertTrue(repo.confirm(call(ToolDefs.UPDATE_SETTINGS, """{"setting":"calorie_goal","value":"off"}""").actionId!!) is ConfirmResult.Confirmed)
         assertNull(settings.goals.value.calories)
-        assertTrue(repo.confirm(call(ToolDefs.UPDATE_SETTINGS, """{"key":"creatine","value":true}""").actionId!!) is ConfirmResult.Confirmed)
+        assertTrue(repo.confirm(call(ToolDefs.UPDATE_SETTINGS, """{"setting":"creatine","value":true}""").actionId!!) is ConfirmResult.Confirmed)
         assertTrue(settings.reminders.value.creatine)
         // bitis <= baslangic reddedilir: kart olusmaz
-        assertTrue(call(ToolDefs.UPDATE_SETTINGS, """{"key":"water_reminder_end","value":"08:00"}""").isError)
+        assertTrue(call(ToolDefs.UPDATE_SETTINGS, """{"setting":"water_reminder_end","value":"08:00"}""").isError)
 
         // yasak anahtarlar: hata, kart yok, ayar dosyasi degismez
         val before = prefs().all.toMap()
         val cards = db.chatDao().observeActions().first().size
         for (k in listOf("auto_add", "api_key", "provider", "base_url", "daily_limit", "show_exercise_on_lock", "theme")) {
-            val f = call(ToolDefs.UPDATE_SETTINGS, """{"key":"$k","value":"true"}""")
+            val f = call(ToolDefs.UPDATE_SETTINGS, """{"setting":"$k","value":"true"}""")
             assertTrue("$k: ${f.text}", f.isError)
         }
         assertEquals(before, prefs().all.toMap())

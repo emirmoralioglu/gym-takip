@@ -53,7 +53,7 @@ interface WriteGateway {
 class WriteToolsWriter(private val base: RecordWriter, private val gw: WriteGateway) : RecordWriter {
     override suspend fun recordNote(p: ActionPayload): String? = when (p) {
         is ActionPayload.LogMeasurement ->
-            if (gw.measurementOn(p.epochDay) != null) "Bu güne kayıtlı ölçünün üzerine yazıldı." else null
+            if (gw.measurementOn(p.epochDay) != null) "Bu güne kayıtlı ölçünün üzerine yazıldı" + (if (p.hipCm == null) " (kalça verilmedi: eski kalça korunur)." else ".") else null
         is ActionPayload.UpdateSetting -> {
             val k = SettingKey.of(p.key)
             val turningOff = k?.kind == SettingKind.BOOL && p.value == "false"
@@ -73,7 +73,9 @@ class WriteToolsWriter(private val base: RecordWriter, private val gw: WriteGate
     }
 
     private suspend fun measurement(p: ActionPayload.LogMeasurement): String {
-        val m = BodyMeasurement(p.epochDay, p.waistCm, p.neckCm, p.hipCm)
+        // Kalca verilmediyse o gune kayitli eski kalca REPLACE ile silinmesin.
+        val hip = p.hipCm ?: gw.measurementOn(p.epochDay)?.hipCm
+        val m = BodyMeasurement(p.epochDay, p.waistCm, p.neckCm, hip)
         if (!BodyLogic.validMeasurement(m)) throw WriteRejected("Ölçü sınırların dışında.")
         gw.upsertMeasurement(m) // ayni gune yazmak eskisinin ustune yazar (REPLACE)
         return "measure:${p.epochDay}"

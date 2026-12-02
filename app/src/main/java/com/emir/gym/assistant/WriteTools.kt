@@ -225,9 +225,9 @@ internal object WriteToolSpecs {
             "Bir uygulama ayarını değiştirme ÖNERİSİ oluşturur (kullanıcı onaylayınca uygulanır). YALNIZCA şu anahtarlar: ${SettingKey.KEYS.joinToString(", ")}. " +
                 "Başka hiçbir ayar (API anahtarı, sağlayıcı, otomatik ekle, gizlilik, tema vb.) değiştirilemez. value: true/false, 'HH:mm' saat, sayı ya da calorie_goal için 'off'. Her çağrıda tek ayar.",
             """{"type":"object","properties":{
-              "key":{"type":"string","enum":[${SettingKey.KEYS.joinToString(",") { "\"$it\"" }}],"description":"Ayar anahtarı."},
+              "setting":{"type":"string","enum":[${SettingKey.KEYS.joinToString(",") { "\"$it\"" }}],"description":"Değiştirilecek ayarın adı."},
               "value":{"type":"string","description":"Yeni değer: true/false, HH:mm, sayı (dk, ml, kcal; weekly_report_day için 1-7) ya da calorie_goal'u kapatmak için off."}
-            },"required":["key","value"]}""",
+            },"required":["setting","value"]}""",
         ),
     )
 }
@@ -358,7 +358,7 @@ internal object WriteValidator {
     }
 
     fun setting(a: JsonNode, today: LocalDate, data: AssistantData?): Validation {
-        val raw = Js.text(a, "key")
+        val raw = Js.text(a, "setting")
         val k = SettingKey.of(raw)
             ?: return bad("'${raw.orEmpty().take(40)}' ayarı asistan tarafından değiştirilemez. Değiştirilebilir ayarlar: ${SettingKey.KEYS.joinToString(", ")}")
         val v = when (val p = SettingRules.parse(k, a.get("value"))) {
@@ -390,6 +390,7 @@ object WriteText {
         "Ölçü: bel ${n(p.waistCm)} cm · boyun ${n(p.neckCm)} cm" + (p.hipCm?.let { " · kalça ${n(it)} cm" } ?: "") + " · ${dayMonth(p.epochDay)}"
 
     const val OVERWRITE_NOTE = "o güne kayıtlı ölçünün üzerine yazılır"
+    const val HIP_KEPT_NOTE = "kalça verilmedi: eski kalça korunur"
 
     private fun sexLabel(s: Sex?) = when (s) { Sex.MALE -> "erkek"; Sex.FEMALE -> "kadın"; null -> "—" }
     private fun num(v: Double?) = v?.let { n(it) } ?: "—"

@@ -198,6 +198,22 @@ class MeasurementToolTest {
         assertEquals(84.0, r.gw.measurements[T0.toEpochDay()]!!.waistCm!!, 0.0)
     }
 
+    @Test fun missingHipKeepsOldHipOfThatDay() = runBlocking {
+        val r = WtRig()
+        r.gw.measurements[T0.toEpochDay()] = BodyMeasurement(T0.toEpochDay(), 90.0, 40.0, 95.0)
+        val o = r.call(M, """{"waist_cm":85,"neck_cm":38}""")
+        assertTrue(o.text, o.text.contains("kalça verilmedi: eski kalça korunur"))
+        val c = r.confirm(o.actionId) as ConfirmResult.Confirmed
+        assertTrue(c.record!!.contains("eski kalça korunur"))
+        assertEquals(BodyMeasurement(T0.toEpochDay(), 85.0, 38.0, 95.0), r.gw.measurements[T0.toEpochDay()])
+        // kalca verilirse yenisi yazilir; eski olcu yoksa kalca bos kalir
+        r.confirm(r.call(M, """{"waist_cm":84,"neck_cm":38,"hip_cm":100}""").actionId)
+        assertEquals(100.0, r.gw.measurements[T0.toEpochDay()]!!.hipCm!!, 0.0)
+        val r2 = WtRig()
+        r2.confirm(r2.call(M, """{"waist_cm":85,"neck_cm":38}""").actionId)
+        assertNull(r2.gw.measurements[T0.toEpochDay()]!!.hipCm)
+    }
+
     @Test fun writeFailureLeavesPending() = runBlocking {
         val r = WtRig()
         r.gw.failUpsert = true
@@ -420,7 +436,7 @@ class SettingsToolTest {
     @Test fun everyForbiddenKeyIsRejectedWithNoSideEffects() = runBlocking {
         val r = WtRig(auto = true) // otomatik ekle acik olsa bile
         for (k in forbidden) {
-            val o = r.call(S, """{"key":"$k","value":"true"}""")
+            val o = r.call(S, """{"setting":"$k","value":"true"}""")
             assertTrue("'$k' kabul edildi: ${o.text}", o.isError)
             assertTrue(o.text.startsWith("Hata"))
             assertNull(k, o.actionId)
@@ -430,7 +446,7 @@ class SettingsToolTest {
         assertEquals(ReminderSettings(), r.gw.rem); assertEquals(NutritionGoals(), r.gw.goal)
         // key eksik / turu yanlis
         assertTrue(r.call(S, """{"value":"true"}""").isError)
-        assertTrue(r.call(S, """{"key":123,"value":"true"}""").isError)
+        assertTrue(r.call(S, """{"setting":123,"value":"true"}""").isError)
         assertTrue(r.store.rows.isEmpty())
     }
 
@@ -457,13 +473,13 @@ class SettingsToolTest {
         )
         // sema enum'u ayni liste
         val spec = ToolDefs.all.first { it.name == S }
-        assertEquals(SettingKey.KEYS, Js.parse(spec.parametersJson)!!.get("properties").get("key").get("enum").map { it.asText() })
+        assertEquals(SettingKey.KEYS, Js.parse(spec.parametersJson)!!.get("properties").get("setting").get("enum").map { it.asText() })
     }
 
     @Test fun valueTypesBoundsAndCrossFieldRules() {
         val g = WtGateway()
-        fun ok(k: String, v: String) = okp<ActionPayload.UpdateSetting>(S, """{"key":"$k","value":$v}""", g)
-        fun bad(k: String, v: String) = err(S, """{"key":"$k","value":$v}""", g)
+        fun ok(k: String, v: String) = okp<ActionPayload.UpdateSetting>(S, """{"setting":"$k","value":$v}""", g)
+        fun bad(k: String, v: String) = err(S, """{"setting":"$k","value":$v}""", g)
         assertEquals("09:00", ok("water_reminder_start", "\"9:00\"").value)
         assertEquals("true", ok("water_reminder_enabled", "true").value); assertEquals("true", ok("water_reminder_enabled", "\"açık\"").value)
         assertEquals("30", ok("water_reminder_interval_min", "30").value); assertEquals("360", ok("water_reminder_interval_min", "\"360\"").value)
@@ -490,16 +506,16 @@ class SettingsToolTest {
 
     @Test fun cardShowsOldToNew() {
         val g = WtGateway()
-        assertEquals("Ayar: Su hatırlatması başlangıcı 10:00 → 09:00", WriteText.setting(okp(S, """{"key":"water_reminder_start","value":"09:00"}""", g)))
-        assertEquals("Ayar: Su hatırlatması kapalı → açık", WriteText.setting(okp(S, """{"key":"water_reminder_enabled","value":true}""", g)))
-        assertEquals("Ayar: Kalori hedefi kapalı → 2200 kcal", WriteText.setting(okp(S, """{"key":"calorie_goal","value":2200}""", g)))
-        assertEquals("Ayar: Haftalık özet günü Pazar → Perşembe", WriteText.setting(okp(S, """{"key":"weekly_report_day","value":4}""", g)))
+        assertEquals("Ayar: Su hatırlatması başlangıcı 10:00 → 09:00", WriteText.setting(okp(S, """{"setting":"water_reminder_start","value":"09:00"}""", g)))
+        assertEquals("Ayar: Su hatırlatması kapalı → açık", WriteText.setting(okp(S, """{"setting":"water_reminder_enabled","value":true}""", g)))
+        assertEquals("Ayar: Kalori hedefi kapalı → 2200 kcal", WriteText.setting(okp(S, """{"setting":"calorie_goal","value":2200}""", g)))
+        assertEquals("Ayar: Haftalık özet günü Pazar → Perşembe", WriteText.setting(okp(S, """{"setting":"weekly_report_day","value":4}""", g)))
     }
 
     @Test fun proposalDoesNotWriteAndAutoAddCannotApply() = runBlocking {
         for (auto in listOf(false, true)) {
             val r = WtRig(auto)
-            val o = r.call(S, """{"key":"water_reminder_start","value":"09:00"}""")
+            val o = r.call(S, """{"setting":"water_reminder_start","value":"09:00"}""")
             assertFalse(o.text, o.isError); assertFalse(o.written)
             assertTrue(o.text.contains("henüz uygulanmadı"))
             assertEquals("PENDING", r.store.rows[o.actionId]!!.status)
@@ -509,25 +525,25 @@ class SettingsToolTest {
 
     @Test fun confirmAppliesWithSideEffectsAndIsIdempotent() = runBlocking {
         val r = WtRig()
-        val o = r.call(S, """{"key":"water_reminder_start","value":"09:00"}""")
+        val o = r.call(S, """{"setting":"water_reminder_start","value":"09:00"}""")
         val c = r.confirm(o.actionId) as ConfirmResult.Confirmed
         assertEquals(9 * 60, r.gw.rem.waterStartMin); assertEquals(1, r.gw.reminderWrites); assertEquals(1, r.gw.settingChanged)
         assertNull(c.record)
         assertTrue(r.confirm(o.actionId) is ConfirmResult.AlreadyConfirmed)
         assertEquals(1, r.gw.reminderWrites)
         // diger turler
-        r.confirm(r.call(S, """{"key":"water_base_goal_ml","value":3000}""").actionId); assertEquals(3000, r.gw.goal.waterMl)
-        r.confirm(r.call(S, """{"key":"calorie_goal","value":2200}""").actionId); assertEquals(2200, r.gw.goal.calories)
-        r.confirm(r.call(S, """{"key":"calorie_goal","value":"off"}""").actionId); assertNull(r.gw.goal.calories)
-        r.confirm(r.call(S, """{"key":"persistent_water_tracker","value":true}""").actionId); assertTrue(r.gw.tracker)
-        r.confirm(r.call(S, """{"key":"creatine","value":true}""").actionId); assertTrue(r.gw.rem.creatine)
-        r.confirm(r.call(S, """{"key":"weekly_report_enabled","value":true}""").actionId); assertTrue(r.gw.rem.weeklyEnabled)
-        r.confirm(r.call(S, """{"key":"sleep_reminder_time","value":"22:30"}""").actionId); assertEquals(22 * 60 + 30, r.gw.rem.sleepMin)
+        r.confirm(r.call(S, """{"setting":"water_base_goal_ml","value":3000}""").actionId); assertEquals(3000, r.gw.goal.waterMl)
+        r.confirm(r.call(S, """{"setting":"calorie_goal","value":2200}""").actionId); assertEquals(2200, r.gw.goal.calories)
+        r.confirm(r.call(S, """{"setting":"calorie_goal","value":"off"}""").actionId); assertNull(r.gw.goal.calories)
+        r.confirm(r.call(S, """{"setting":"persistent_water_tracker","value":true}""").actionId); assertTrue(r.gw.tracker)
+        r.confirm(r.call(S, """{"setting":"creatine","value":true}""").actionId); assertTrue(r.gw.rem.creatine)
+        r.confirm(r.call(S, """{"setting":"weekly_report_enabled","value":true}""").actionId); assertTrue(r.gw.rem.weeklyEnabled)
+        r.confirm(r.call(S, """{"setting":"sleep_reminder_time","value":"22:30"}""").actionId); assertEquals(22 * 60 + 30, r.gw.rem.sleepMin)
     }
 
     @Test fun invalidAtConfirmTimeIsRefusedAndStaysPending() = runBlocking {
         val r = WtRig()
-        val o = r.call(S, """{"key":"water_reminder_end","value":"21:30"}""")
+        val o = r.call(S, """{"setting":"water_reminder_end","value":"21:30"}""")
         r.gw.rem = r.gw.rem.copy(waterStartMin = 22 * 60) // arada baslangic ilerletildi
         val res = r.confirm(o.actionId)
         assertTrue(res.toString(), res is ConfirmResult.Failed)
@@ -537,15 +553,15 @@ class SettingsToolTest {
 
     @Test fun notificationPermissionNoteOnlyWhenRelevant() = runBlocking {
         val r = WtRig().also { it.gw.notif = false }
-        val c = r.confirm(r.call(S, """{"key":"water_reminder_enabled","value":true}""").actionId) as ConfirmResult.Confirmed
+        val c = r.confirm(r.call(S, """{"setting":"water_reminder_enabled","value":true}""").actionId) as ConfirmResult.Confirmed
         assertTrue(c.record!!, c.record!!.contains("bildirim izni kapalı olabilir"))
         assertTrue(r.gw.rem.waterEnabled) // ayar yine kaydedilir
-        val c2 = r.confirm(r.call(S, """{"key":"water_base_goal_ml","value":3000}""").actionId) as ConfirmResult.Confirmed
+        val c2 = r.confirm(r.call(S, """{"setting":"water_base_goal_ml","value":3000}""").actionId) as ConfirmResult.Confirmed
         assertNull(c2.record)
-        val c3 = r.confirm(r.call(S, """{"key":"water_reminder_enabled","value":false}""").actionId) as ConfirmResult.Confirmed
+        val c3 = r.confirm(r.call(S, """{"setting":"water_reminder_enabled","value":false}""").actionId) as ConfirmResult.Confirmed
         assertNull(c3.record)
         val ok = WtRig() // izin acik: not yok
-        assertNull((ok.confirm(ok.call(S, """{"key":"water_reminder_enabled","value":true}""").actionId) as ConfirmResult.Confirmed).record)
+        assertNull((ok.confirm(ok.call(S, """{"setting":"water_reminder_enabled","value":true}""").actionId) as ConfirmResult.Confirmed).record)
     }
 }
 

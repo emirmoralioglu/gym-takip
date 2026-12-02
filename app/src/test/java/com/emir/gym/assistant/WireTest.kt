@@ -137,8 +137,8 @@ class GeminiWireTest {
         assertEquals("QUJD", c.get("parts").get(2).get("inlineData").get("data").asText())
         assertEquals("image/jpeg", c.get("parts").get(2).get("inlineData").get("mimeType").asText())
         assertEquals(1000, b.get("generationConfig").get("maxOutputTokens").asInt())
-        // update_settings aracinin 'key' parametresi (ayar anahtari) bu denetimi tetiklemesin: API anahtarina ozgu adlar aranir.
-        assertFalse("anahtar govdede olmamali", Regex("api[_-]?key|x-goog", RegexOption.IGNORE_CASE).containsMatchIn(b.toString()))
+        assertFalse("anahtar govdede olmamali", b.toString().contains("key"))
+        assertFalse("sahte anahtar degeri govdede olmamali", b.toString().contains("test-key-123"))
     }
 
     @Test fun functionDeclarationsUseOpenApiSubset() {

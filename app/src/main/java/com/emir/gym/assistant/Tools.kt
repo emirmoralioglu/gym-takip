@@ -395,7 +395,7 @@ object ToolValidator {
                 (p.distanceM?.let { ", $it m" } ?: "") + (if (p.note.isNotEmpty()) ", ${p.note}" else "")
             is ActionPayload.LogWorkout -> "Antrenman seti ($day): ${p.exercise}, ${p.sets} set × ${p.reps} tekrar" +
                 (if (p.weightKg > 0) " @ ${g(p.weightKg)} kg" else " (vücut ağırlığı)") + (if (p.note.isNotEmpty()) ", ${p.note}" else "")
-            is ActionPayload.LogMeasurement -> WriteText.measurement(p) + (if (p.replaces) " (${WriteText.OVERWRITE_NOTE})" else "")
+            is ActionPayload.LogMeasurement -> WriteText.measurement(p) + (if (p.replaces) " (${WriteText.OVERWRITE_NOTE}" + (if (p.hipCm == null) "; ${WriteText.HIP_KEPT_NOTE}" else "") + ")" else "")
             is ActionPayload.UpdateProfile -> WriteText.profile(p)
             is ActionPayload.EditPlan -> WriteText.plan(p)
             is ActionPayload.UpdateSetting -> WriteText.setting(p)
