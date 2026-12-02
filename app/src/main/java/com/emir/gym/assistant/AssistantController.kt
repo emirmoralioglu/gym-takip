@@ -25,9 +25,9 @@ data class SendResult(val stored: Boolean, val error: AssistantError?, val cance
 class AssistantController(
     private val app: Application,
     private val scope: CoroutineScope,
-    goals: () -> NutritionGoals,
     /** Ayarlar ekraniyla AYNI ornek (StateFlow'lar guncel kalsin); verilmezse yeni ornek. */
     private val settingsStore: com.emir.gym.data.SettingsStore = com.emir.gym.data.SettingsStore(app),
+    goals: () -> NutritionGoals,
 ) {
     private val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
