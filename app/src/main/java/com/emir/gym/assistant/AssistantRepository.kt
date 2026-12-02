@@ -76,6 +76,8 @@ suspend fun confirmEditedWith(
         actions.confirmRecording(actionId, writer, clean)
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
+    } catch (e: WriteRejected) {
+        ConfirmResult.Failed(e.message ?: "Uygulanamadı.")
     } catch (e: Exception) {
         ConfirmResult.Failed("Kaydedilemedi.")
     }
@@ -87,10 +89,14 @@ class AssistantRepository(
     private val goals: () -> NutritionGoals,
     private val creatine: () -> Boolean = { false },
     private val profile: () -> com.emir.gym.data.BodyProfile = { com.emir.gym.data.BodyProfile() },
+    private val reminders: () -> com.emir.gym.data.ReminderSettings = { com.emir.gym.data.ReminderSettings() },
+    private val persistentTracker: () -> Boolean = { false },
+    gateway: WriteGateway = RoomWriteGateway(db),
 ) {
     val chat: ChatStore = RoomChatStore(db.chatDao())
     val actions: ActionStore = RoomActionStore(db)
-    private val writer = TrackingRecordWriter(db.trackingDao(), db.workoutDao())
+    /** Onay yazicisi: kayit araclari + olcu/profil/plan/ayar ([WriteToolsWriter]). */
+    val writer: RecordWriter = WriteToolsWriter(TrackingRecordWriter(db.trackingDao(), db.workoutDao()), gateway)
 
     fun observeMessages() = db.chatDao().observeMessages()
     fun observeActions() = db.chatDao().observeActions()
@@ -111,6 +117,8 @@ class AssistantRepository(
             measurements = db.bodyMeasurementDao().observeAll().first(),
             profile = profile(),
             custom = db.workoutDao().getCustom(),
+            reminders = reminders(),
+            persistentTracker = persistentTracker(),
         )
     }
 
@@ -119,6 +127,8 @@ class AssistantRepository(
         actions.confirmRecording(actionId, writer)
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
+    } catch (e: WriteRejected) {
+        ConfirmResult.Failed(e.message ?: "Uygulanamadı.")
     } catch (e: Exception) {
         ConfirmResult.Failed("Kaydedilemedi.")
     }

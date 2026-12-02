@@ -85,6 +85,8 @@ object ActionEdit {
                     else -> null
                 }
             }
+            is ActionPayload.LogMeasurement, is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting ->
+                WriteCodec.check(p)
         }
     }
 
@@ -105,6 +107,11 @@ object ActionEdit {
             weightKg = if (p.weightKg.isFinite()) Math.round(p.weightKg * 100) / 100.0 else p.weightKg,
         )
         is ActionPayload.LogWeight -> if (p.kg.isFinite()) p.copy(kg = Math.round(p.kg * 100) / 100.0) else p
+        is ActionPayload.LogMeasurement -> p.copy(
+            waistCm = if (p.waistCm.isFinite()) round1(p.waistCm) else p.waistCm,
+            neckCm = if (p.neckCm.isFinite()) round1(p.neckCm) else p.neckCm,
+            hipCm = p.hipCm?.let { if (it.isFinite()) round1(it) else it },
+        )
         else -> p
     }
 }

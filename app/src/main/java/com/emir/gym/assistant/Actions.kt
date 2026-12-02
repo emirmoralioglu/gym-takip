@@ -78,6 +78,9 @@ class TrackingRecordWriter(
         is ActionPayload.LogActivity -> "activity:" + dao.upsertActivity(
             ActivityLog(0, p.epochDay, p.activity, p.minutes, p.distanceM, p.note)
         )
+        // Olcu, profil, plan ve ayar yazimi WriteToolsWriter'dadir; bu yazici onlari bilmez (sessizce basari gostermez).
+        is ActionPayload.LogMeasurement, is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting ->
+            throw IllegalStateException("bu tur icin yazici yok: ${p.type}")
     }
 }
 
@@ -118,13 +121,22 @@ class ToolExecutor(
     }
 
     private suspend fun write(name: String, args: com.fasterxml.jackson.databind.JsonNode, today: LocalDate): ToolOutcome {
-        val payload = when (val v = ToolValidator.validate(name, args, today)) {
+        val data = if (name in ToolDefs.NEEDS_CONTEXT) {
+            try { readData() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                return ToolOutcome("Hata: uygulama verisi okunamadı.", true)
+            }
+        } else null
+        val payload = when (val v = ToolValidator.validate(name, args, today, data)) {
             is Validation.Invalid -> return ToolOutcome(v.message, true)
             is Validation.Ok -> v.payload
         }
         val summary = ToolValidator.describe(payload)
         val id = try { store.insert(payload, now()) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             return ToolOutcome("Hata: öneri oluşturulamadı.", true)
+        }
+        // Profil, plan ve ayar degisiklikleri 'otomatik ekle' ACIK olsa bile her zaman onay karti ister.
+        if (!ToolDefs.autoApplies(name)) {
+            return ToolOutcome("Öneri kullanıcı onayına sunuldu (henüz uygulanmadı; kullanıcı onaylamalı): $summary", false, id)
         }
         if (!autoAdd()) {
             return ToolOutcome("Öneri kullanıcı onayına sunuldu (henüz kaydedilmedi): $summary", false, id)
@@ -140,6 +152,8 @@ class ToolExecutor(
         store.confirmRecording(id, writer)
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
+    } catch (e: WriteRejected) {
+        ConfirmResult.Failed(e.message ?: "Uygulanamadı.")
     } catch (e: Exception) {
         ConfirmResult.Failed("Kaydedilemedi.")
     }

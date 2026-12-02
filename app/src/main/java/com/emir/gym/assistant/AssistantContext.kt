@@ -31,6 +31,9 @@ data class AssistantData(
     val measurements: List<com.emir.gym.data.BodyMeasurement> = emptyList(),
     val profile: com.emir.gym.data.BodyProfile = com.emir.gym.data.BodyProfile(),
     val custom: List<com.emir.gym.data.CustomExercise> = emptyList(),
+    /** Yazma araclari (update_settings) icin mevcut hatirlatma ayarlari ve kalici su takibi durumu (eski -> yeni gosterimi). */
+    val reminders: com.emir.gym.data.ReminderSettings = com.emir.gym.data.ReminderSettings(),
+    val persistentTracker: Boolean = false,
 )
 
 /** Degisken baglam ve okuma araclari. Saf: mevcut mantiktan (NutritionLogic, PlanLogic) beslenir. */

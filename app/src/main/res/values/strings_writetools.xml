@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Faz 19: asistan yazma araclari (olcu, profil, plan, ayar) onay kartlari. -->
+    <string name="asst_wt_card_measure">Ölçü önerisi</string>
+    <string name="asst_wt_card_profile">Profil değişikliği önerisi</string>
+    <string name="asst_wt_card_plan">Plan değişikliği önerisi</string>
+    <string name="asst_wt_card_setting">Ayar değişikliği önerisi</string>
+    <string name="asst_wt_measure_prefix">Ölçü</string>
+    <string name="asst_wt_waist_value">bel %1$s cm</string>
+    <string name="asst_wt_neck_value">boyun %1$s cm</string>
+    <string name="asst_wt_hip_value">kalça %1$s cm</string>
+    <string name="asst_wt_overwrite_note">O güne kayıtlı ölçünün üzerine yazılır.</string>
+    <string name="asst_wt_keep_history">Geçmiş kayıtların silinmez.</string>
+    <string name="asst_wt_not_in_catalog">Katalogda yok; kas grubu boş kalır.</string>
+    <string name="asst_wt_confirm_note">Onaylamazsan hiçbir şey değişmez.</string>
+    <string name="asst_wt_apply">Onayla</string>
+    <string name="asst_wt_badge_applied">Uygulandı</string>
+    <string name="asst_wt_applied_toast">Uygulandı: %1$s</string>
+    <string name="asst_wt_f_waist">Bel</string>
+    <string name="asst_wt_f_neck">Boyun</string>
+    <string name="asst_wt_f_hip">Kalça (isteğe bağlı)</string>
+</resources>
