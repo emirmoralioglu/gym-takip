@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Widget: antrenman baslat / bitir -->
+    <string name="widget_wk_start">▶ Antrenmanı başlat</string>
+    <string name="widget_wk_start_short">▶ Başlat</string>
+    <string name="widget_wk_finish">Bitir</string>
+    <string name="widget_wk_active">Antrenman açık</string>
+    <string name="widget_wk_active_set">Antrenman açık · Set %1$d/%2$d</string>
+    <string name="widget_wk_active_done">Antrenman açık · Hepsi tamam</string>
+    <string name="widget_cd_wk_start">Antrenmanı başlat</string>
+    <string name="widget_cd_wk_finish">Antrenmanı bitir</string>
+
+    <!-- Kalici su takibi bildirimi -->
+    <string name="wt_channel_name">Su takibi</string>
+    <string name="wt_channel_desc">Kalıcı su takibi bildirimi (isteğe bağlı)</string>
+    <string name="wt_title">Su · %1$d / %2$d ml</string>
+    <string name="wt_add">+%1$d</string>
+    <string name="wt_undo">↩ Geri al</string>
+    <string name="wt_setting_title">Kalıcı su takibi</string>
+    <string name="wt_setting_note">Kilit ekranında su takibi görünür; Samsung\'da Ayarlar > Kilit ekranı > Bildirimler açık olmalı. Bildirim kaydırılıp kapatılırsa (Android 14+) uygulamayı açınca ya da bir sonraki su kaydında yeniden görünür.</string>
+</resources>

@@ -13,7 +13,6 @@ import com.emir.gym.data.SettingsStore
 import com.emir.gym.data.TokenStore
 import com.emir.gym.data.WaterDecision
 import com.emir.gym.data.WaterLog
-import com.emir.gym.data.WaterTarget
 import com.emir.gym.ui.UndoToken
 import com.emir.gym.widget.WidgetUpdater
 import java.time.LocalDate
@@ -73,6 +72,8 @@ class ReminderBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         ReminderScheduler.rescheduleAll(context.applicationContext)
+        // Yeniden acilista kalici bildirimler silinir; su takibi (aciksa) yeniden gosterilir.
+        WaterTracker.refreshAsync(context.applicationContext)
     }
 }
 
@@ -85,7 +86,7 @@ data class WaterState(val loggedMl: Int, val goalMl: Int) {
             val logged = dao.observeWater().first().filter { it.epochDay == day }.sumOf { it.ml }
             val acts = dao.observeActivities().first()
             val settings = SettingsStore(ctx)
-            val goal = WaterTarget.forDay(settings.goals.value.waterMl, settings.reminders.value.creatine, day, acts).totalMl
+            val goal = WaterTrackerLogic.goalFor(settings.goals.value.waterMl, settings.reminders.value.creatine, day, acts)
             return WaterState(logged, goal)
         }
     }

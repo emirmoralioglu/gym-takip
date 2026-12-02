@@ -51,6 +51,8 @@ object WidgetUpdater {
         } catch (e: Exception) {
             Log.w(TAG, "widget guncellenemedi", e)
         }
+        // Kalici su takibi bildirimi (aciksa) ayni tetikleyicilerle tazelenir; widget hatasindan bagimsiz.
+        com.emir.gym.reminder.WaterTracker.refresh(context.applicationContext)
     }
 
     /** Sonraki otomatik yenileme: yerel gece yarisi, sayac calisiyorsa bitisi (hangisi once). Tek alarm. */
