@@ -108,6 +108,10 @@ class ToolExecutor(
                 if (day.isAfter(t)) ToolOutcome("Hata: gelecek tarih için özet yok.", true)
                 else ToolOutcome(AssistantContext.daySummary(day, readData()), false)
             }
+            in ReadTools.NAMES -> {
+                val r = ReadTools.run(call.name, args, t, readData()) ?: return ToolOutcome("Hata: bilinmeyen araç.", true)
+                ToolOutcome(r.text, r.isError)
+            }
             in ToolDefs.WRITE_TOOLS -> write(call.name, args, t)
             else -> ToolOutcome("Hata: bilinmeyen araç.", true)
         }

@@ -21,7 +21,13 @@ object ToolDefs {
 
     val WRITE_TOOLS = setOf(ADD_MEAL, ADD_WATER, LOG_BODY_WEIGHT, LOG_ACTIVITY, LOG_WORKOUT)
 
+    /** Okuma araclari (PendingAction uretmez): get_day_summary, get_today_plan ve [ReadTools.NAMES]. */
+    val READ_TOOLS: Set<String> get() = setOf(GET_DAY_SUMMARY, GET_TODAY_PLAN) + ReadTools.NAMES
+
     private const val DATE = """{"type":"string","description":"Tarih, YYYY-MM-DD. Verilmezse bugün. Gelecek tarih kabul edilmez."}"""
+
+    private const val RANGE_FROM = """{"type":"string","description":"Başlangıç tarihi, YYYY-MM-DD (yerel). Verilmezse varsayılan aralık."}"""
+    private const val RANGE_TO = """{"type":"string","description":"Bitiş tarihi, YYYY-MM-DD (yerel). Verilmezse bugün; gelecek tarih bugüne kırpılır."}"""
 
     val all: List<ToolSpec> = listOf(
         ToolSpec(
@@ -75,6 +81,59 @@ object ToolDefs {
         ToolSpec(
             GET_TODAY_PLAN, "Bugünün antrenman planını ve bu haftanın ilerlemesini okur. Veritabanına yazmaz.",
             """{"type":"object","properties":{}}""",
+        ),
+        // ---- Okuma/analiz araclari: veriye yazmaz, onay karti uretmez; sonuc dogrudan modele doner. ----
+        ToolSpec(
+            ReadTools.GET_WORKOUT_HISTORY,
+            "Antrenman geçmişini okur: günlere göre hareket, set×tekrar @ kg satırları, toplam set ve tonaj. Veritabanına yazmaz. Geçmiş sorularında önce bunu çağır.",
+            """{"type":"object","properties":{
+              "from":$RANGE_FROM,"to":$RANGE_TO,
+              "exercise":{"type":"string","description":"İsteğe bağlı hareket adı (ör. Bench press); Türkçe takma adlar da kabul edilir."},
+              "limit":{"type":"integer","minimum":1,"maximum":${ReadTools.HISTORY_MAX_LINES},"description":"En çok satır sayısı (varsayılan ve üst sınır ${ReadTools.HISTORY_MAX_LINES})."}
+            }}""",
+        ),
+        ToolSpec(
+            ReadTools.GET_EXERCISE_PROGRESS,
+            "Bir hareketin hafta hafta ilerlemesi: en ağır kg, tahmini 1RM (yalnız 1-12 tekrar), set ve hacim; trend (artıyor/sabit/düşüyor) kodda hesaplanır. Veritabanına yazmaz.",
+            """{"type":"object","properties":{
+              "exercise":{"type":"string","description":"Hareket adı (ör. Chest press machine)."},
+              "weeks":{"type":"integer","minimum":1,"maximum":${ReadTools.PROGRESS_MAX_WEEKS},"description":"Son kaç hafta (varsayılan ${ReadTools.PROGRESS_DEFAULT_WEEKS})."}
+            },"required":["exercise"]}""",
+        ),
+        ToolSpec(
+            ReadTools.GET_RECORDS,
+            "En ağır kg ve tahmini 1RM rekorlarını tarihleriyle okur. Hareket verilmezse tüm hareketler. Veritabanına yazmaz.",
+            """{"type":"object","properties":{"exercise":{"type":"string","description":"İsteğe bağlı hareket adı."}}}""",
+        ),
+        ToolSpec(
+            ReadTools.GET_NUTRITION_RANGE,
+            "Bir tarih aralığında günlük protein, kalori ve su ile hedef karşılaştırması ve kaydı olan günlerin ortalamalarını okur. Veritabanına yazmaz.",
+            """{"type":"object","properties":{"from":$RANGE_FROM,"to":$RANGE_TO}}""",
+        ),
+        ToolSpec(
+            ReadTools.GET_BODY_TREND,
+            "Kilo serisi, bel/boyun/kalça ölçüleri, VKİ ve yağ oranı tahminlerini okur (eksik veri varsa null ve nedeni). Yalnızca kullanıcı vücut/kilo sorarsa çağır. Veritabanına yazmaz.",
+            """{"type":"object","properties":{"from":$RANGE_FROM,"to":$RANGE_TO}}""",
+        ),
+        ToolSpec(
+            ReadTools.GET_WEEKLY_REPORT,
+            "Bir haftanın (Pzt-Paz) özet raporunu okur: antrenman, tonaj, rekorlar, beslenme, su, kilo ve kural tabanlı öneriler. Veritabanına yazmaz.",
+            """{"type":"object","properties":{"week_start":{"type":"string","description":"Haftanın herhangi bir günü, YYYY-MM-DD. Verilmezse bu hafta."}}}""",
+        ),
+        ToolSpec(
+            ReadTools.GET_MUSCLE_DISTRIBUTION,
+            "Son N haftada kas grubuna göre set sayıları, haftalık karşılaştırma ve planlanan/yapılan oranı. Veritabanına yazmaz.",
+            """{"type":"object","properties":{"weeks":{"type":"integer","minimum":1,"maximum":${ReadTools.MUSCLE_MAX_WEEKS},"description":"Son kaç hafta (varsayılan ${ReadTools.MUSCLE_DEFAULT_WEEKS})."}}}""",
+        ),
+        ToolSpec(
+            ReadTools.SUGGEST_WEIGHT,
+            "Bir hareket için sonraki ağırlık ÖNERİSİ: son 3 seansa bakan sabit kuralla (artır/aynı/deload/yetersiz veri) kodda hesaplanır; sen sayı uydurma. Sonucu 'öneri' olarak sun. Veritabanına yazmaz.",
+            """{"type":"object","properties":{"exercise":{"type":"string","description":"Hareket adı."}},"required":["exercise"]}""",
+        ),
+        ToolSpec(
+            ReadTools.GET_REMAINING_TARGETS,
+            "Bir günün kalan protein aralığı, kalori, su hedefi ve o gün planlanan antrenman (yemek önerisi için sayılar). Veritabanına yazmaz.",
+            """{"type":"object","properties":{"date":$DATE}}""",
         ),
     ).map { it.copy(parametersJson = it.parametersJson.replace(Regex("\\s*\\n\\s*"), "")) }
 

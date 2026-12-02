@@ -27,6 +27,10 @@ data class AssistantData(
     val goals: NutritionGoals,
     /** Kreatin hatirlatma ayari (su hedefine +500 ml); varsayilan kapali. */
     val creatine: Boolean = false,
+    /** Okuma araclari icin (get_body_trend): olculer, profil (boy/yas/cinsiyet yalniz hesaplamada kullanilir, donmez), ozel hareketler. */
+    val measurements: List<com.emir.gym.data.BodyMeasurement> = emptyList(),
+    val profile: com.emir.gym.data.BodyProfile = com.emir.gym.data.BodyProfile(),
+    val custom: List<com.emir.gym.data.CustomExercise> = emptyList(),
 )
 
 /** Degisken baglam ve okuma araclari. Saf: mevcut mantiktan (NutritionLogic, PlanLogic) beslenir. */

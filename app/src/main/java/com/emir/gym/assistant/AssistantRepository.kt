@@ -86,6 +86,7 @@ class AssistantRepository(
     private val db: AppDatabase,
     private val goals: () -> NutritionGoals,
     private val creatine: () -> Boolean = { false },
+    private val profile: () -> com.emir.gym.data.BodyProfile = { com.emir.gym.data.BodyProfile() },
 ) {
     val chat: ChatStore = RoomChatStore(db.chatDao())
     val actions: ActionStore = RoomActionStore(db)
@@ -107,6 +108,9 @@ class AssistantRepository(
             weights = tracking.observeBodyWeights().first(),
             goals = goals(),
             creatine = creatine(),
+            measurements = db.bodyMeasurementDao().observeAll().first(),
+            profile = profile(),
+            custom = db.workoutDao().getCustom(),
         )
     }
 
