@@ -16,10 +16,26 @@ object ToolDefs {
     const val LOG_BODY_WEIGHT = "log_body_weight"
     const val LOG_ACTIVITY = "log_activity"
     const val LOG_WORKOUT = "log_workout"
+    const val LOG_BODY_MEASUREMENT = "log_body_measurement"
+    const val UPDATE_PROFILE = "update_profile"
+    const val EDIT_PLAN = "edit_plan"
+    const val UPDATE_SETTINGS = "update_settings"
     const val GET_DAY_SUMMARY = "get_day_summary"
     const val GET_TODAY_PLAN = "get_today_plan"
 
-    val WRITE_TOOLS = setOf(ADD_MEAL, ADD_WATER, LOG_BODY_WEIGHT, LOG_ACTIVITY, LOG_WORKOUT)
+    /** KAYIT araclari: yalnizca bunlar 'otomatik ekle' ayarindan etkilenir. */
+    val RECORD_TOOLS = setOf(ADD_MEAL, ADD_WATER, LOG_BODY_WEIGHT, LOG_ACTIVITY, LOG_WORKOUT, LOG_BODY_MEASUREMENT)
+
+    /** Profil, plan ve ayar araclari: 'otomatik ekle' acik olsa bile HER ZAMAN onay karti ister. */
+    val CONTROL_TOOLS = setOf(UPDATE_PROFILE, EDIT_PLAN, UPDATE_SETTINGS)
+
+    val WRITE_TOOLS = RECORD_TOOLS + CONTROL_TOOLS
+
+    /** 'Otomatik ekle' bu araci onaysiz uygulayabilir mi (yalniz kayit araclari). */
+    fun autoApplies(name: String): Boolean = name in RECORD_TOOLS
+
+    /** Dogrulama icin uygulama verisi (mevcut olcu/profil/plan/ayar) gereken araclar. */
+    val NEEDS_CONTEXT = setOf(LOG_BODY_MEASUREMENT) + CONTROL_TOOLS
 
     /** Okuma araclari (PendingAction uretmez): get_day_summary, get_today_plan ve [ReadTools.NAMES]. */
     val READ_TOOLS: Set<String> get() = setOf(GET_DAY_SUMMARY, GET_TODAY_PLAN) + ReadTools.NAMES
@@ -29,7 +45,7 @@ object ToolDefs {
     private const val RANGE_FROM = """{"type":"string","description":"Başlangıç tarihi, YYYY-MM-DD (yerel). Verilmezse varsayılan aralık."}"""
     private const val RANGE_TO = """{"type":"string","description":"Bitiş tarihi, YYYY-MM-DD (yerel). Verilmezse bugün; gelecek tarih bugüne kırpılır."}"""
 
-    val all: List<ToolSpec> = listOf(
+    val all: List<ToolSpec> = (listOf(
         ToolSpec(
             ADD_MEAL,
             "Kullanıcının günlüğüne öğün ekleme ÖNERİSİ oluşturur (kullanıcı onaylayınca kaydedilir). Yalnızca kullanıcı öğünü kaydetmek istediğinde ve değerleri özetleyip sorduktan sonra çağır.",
@@ -135,7 +151,7 @@ object ToolDefs {
             "Bir günün kalan protein aralığı, kalori, su hedefi ve o gün planlanan antrenman (yemek önerisi için sayılar). Veritabanına yazmaz.",
             """{"type":"object","properties":{"date":$DATE}}""",
         ),
-    ).map { it.copy(parametersJson = it.parametersJson.replace(Regex("\\s*\\n\\s*"), "")) }
+    ) + WriteToolSpecs.specs).map { it.copy(parametersJson = it.parametersJson.replace(Regex("\\s*\\n\\s*"), "")) }
 
     // Arayuzdeki formlarla ayni sinirlar (ActivitySections ozel sabitleri ve SettingsStore kilo siniri).
     const val MAX_KG = 500
@@ -169,6 +185,29 @@ sealed interface ActionPayload {
         override val type get() = ToolDefs.LOG_WORKOUT
         val inCatalog: Boolean get() = ExerciseCatalog.groupOfName(exercise, emptyList()) != null
     }
+
+    /** Olcu: gunde tek kayit; [replaces] = oneri anindaki o gune kayitli olcu vardi (uzerine yazilir). */
+    data class LogMeasurement(
+        override val epochDay: Long, val waistCm: Double, val neckCm: Double, val hipCm: Double?, val replaces: Boolean = false,
+    ) : ActionPayload { override val type get() = ToolDefs.LOG_BODY_MEASUREMENT }
+
+    /** Profil kismi guncelleme: yalniz degisen alanlar dolu; eski degerler karttaki 'eski -> yeni' icin. [epochDay] = oneri gunu. */
+    data class UpdateProfile(
+        override val epochDay: Long, val heightCm: Double?, val age: Int?, val sex: com.emir.gym.data.Sex?,
+        val oldHeightCm: Double?, val oldAge: Int?, val oldSex: com.emir.gym.data.Sex?,
+    ) : ActionPayload { override val type get() = ToolDefs.UPDATE_PROFILE }
+
+    /** Plan duzenleme (tek islem). Bos (null) sets/reps/restSec/note: degismeyecek (update) ya da kullanilmaz (remove). */
+    data class EditPlan(
+        override val epochDay: Long, val op: PlanOp, val weekday: Int, val exercise: String,
+        val sets: Int?, val reps: Int?, val restSec: Int?, val note: String?,
+        val oldSets: Int?, val oldReps: Int?, val oldRestSec: Int?, val inCatalog: Boolean = true,
+    ) : ActionPayload { override val type get() = ToolDefs.EDIT_PLAN }
+
+    /** Beyaz listedeki tek ayar: [value]/[oldValue] kanonik metin (bkz. [SettingRules]). */
+    data class UpdateSetting(override val epochDay: Long, val key: String, val value: String, val oldValue: String) : ActionPayload {
+        override val type get() = ToolDefs.UPDATE_SETTINGS
+    }
 }
 
 sealed interface Validation {
@@ -178,7 +217,7 @@ sealed interface Validation {
 
 /** Saf arac arguman dogrulamasi. Hata mesajlari modele doner (Turkce, kisa). */
 object ToolValidator {
-    private fun num(n: JsonNode?): Double? = when {
+    internal fun num(n: JsonNode?): Double? = when {
         n == null || n.isNull -> null
         n.isNumber -> n.asDouble()
         n.isTextual -> n.asText().trim().replace(',', '.').toDoubleOrNull()
@@ -186,7 +225,7 @@ object ToolValidator {
     }?.takeIf { it.isFinite() }
 
     /** Tam sayi bekleyen alan: 25.0 kabul, 25.5 degil. */
-    private fun int(n: JsonNode?): Int? = num(n)?.takeIf { it == Math.floor(it) && Math.abs(it) < 1e9 }?.toInt()
+    internal fun int(n: JsonNode?): Int? = num(n)?.takeIf { it == Math.floor(it) && Math.abs(it) < 1e9 }?.toInt()
 
     private sealed interface D { data class Day(val epochDay: Long) : D; data class Bad(val msg: String) : D }
 
@@ -203,7 +242,12 @@ object ToolValidator {
     fun parseArgs(argsJson: String): JsonNode? =
         (if (argsJson.isBlank()) Js.obj() else Js.parse(argsJson))?.takeIf { it.isObject }
 
-    fun validate(name: String, args: JsonNode, today: LocalDate): Validation {
+    fun validate(name: String, args: JsonNode, today: LocalDate, data: AssistantData? = null): Validation {
+        when (name) {
+            ToolDefs.UPDATE_PROFILE -> return WriteValidator.profile(args, today, data)
+            ToolDefs.EDIT_PLAN -> return WriteValidator.plan(args, today, data)
+            ToolDefs.UPDATE_SETTINGS -> return WriteValidator.setting(args, today, data)
+        }
         val d = when (val r = day(args, today)) { is D.Bad -> return Validation.Invalid(r.msg); is D.Day -> r.epochDay }
         return when (name) {
             ToolDefs.ADD_MEAL -> meal(args, d)
@@ -219,6 +263,7 @@ object ToolValidator {
             }
             ToolDefs.LOG_ACTIVITY -> activity(args, d)
             ToolDefs.LOG_WORKOUT -> workout(args, d)
+            ToolDefs.LOG_BODY_MEASUREMENT -> WriteValidator.measurement(args, d, data)
             else -> Validation.Invalid("Hata: bilinmeyen araç.")
         }
     }
@@ -307,6 +352,8 @@ object ToolValidator {
                 .also { n -> p.distanceM?.let { n.put("distanceM", it) } }
             is ActionPayload.LogWorkout -> o.put("exercise", p.exercise).put("sets", p.sets).put("reps", p.reps)
                 .put("weightKg", p.weightKg).put("note", p.note)
+            is ActionPayload.LogMeasurement, is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting ->
+                WriteCodec.encode(p, o)
         }
         return Js.str(o)
     }
@@ -330,7 +377,7 @@ object ToolValidator {
                     d, o.get("exercise").asText(), o.get("sets").asInt(), o.get("reps").asInt(),
                     o.get("weightKg").asDouble(), o.get("note")?.asText().orEmpty(),
                 )
-                else -> null
+                else -> WriteCodec.decode(type, d, o)
             }
         } catch (e: Exception) { null }
     }
@@ -348,6 +395,10 @@ object ToolValidator {
                 (p.distanceM?.let { ", $it m" } ?: "") + (if (p.note.isNotEmpty()) ", ${p.note}" else "")
             is ActionPayload.LogWorkout -> "Antrenman seti ($day): ${p.exercise}, ${p.sets} set × ${p.reps} tekrar" +
                 (if (p.weightKg > 0) " @ ${g(p.weightKg)} kg" else " (vücut ağırlığı)") + (if (p.note.isNotEmpty()) ", ${p.note}" else "")
+            is ActionPayload.LogMeasurement -> WriteText.measurement(p) + (if (p.replaces) " (${WriteText.OVERWRITE_NOTE}" + (if (p.hipCm == null) "; ${WriteText.HIP_KEPT_NOTE}" else "") + ")" else "")
+            is ActionPayload.UpdateProfile -> WriteText.profile(p)
+            is ActionPayload.EditPlan -> WriteText.plan(p)
+            is ActionPayload.UpdateSetting -> WriteText.setting(p)
         }
     }
 

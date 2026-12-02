@@ -138,6 +138,7 @@ class GeminiWireTest {
         assertEquals("image/jpeg", c.get("parts").get(2).get("inlineData").get("mimeType").asText())
         assertEquals(1000, b.get("generationConfig").get("maxOutputTokens").asInt())
         assertFalse("anahtar govdede olmamali", b.toString().contains("key"))
+        assertFalse("sahte anahtar degeri govdede olmamali", b.toString().contains("test-key-123"))
     }
 
     @Test fun functionDeclarationsUseOpenApiSubset() {

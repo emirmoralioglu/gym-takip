@@ -213,6 +213,9 @@ data class EditForm(
     val sets: String = "",
     val reps: String = "",
     val date: String = "",
+    val waist: String = "",
+    val neck: String = "",
+    val hip: String = "",
 )
 
 object CardEdit {
@@ -236,6 +239,12 @@ object CardEdit {
             kg = num(p.weightKg), note = p.note, exercise = p.exercise, sets = p.sets.toString(), reps = p.reps.toString(),
             date = LocalDate.ofEpochDay(p.epochDay).toString(),
         )
+        is ActionPayload.LogMeasurement -> EditForm(
+            waist = num(p.waistCm), neck = num(p.neckCm), hip = p.hipCm?.let(::num).orEmpty(),
+            date = LocalDate.ofEpochDay(p.epochDay).toString(),
+        )
+        // Profil, plan ve ayar onerileri duzenlenmez (yalniz Onayla / Reddet).
+        is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting -> EditForm()
     }
 
     fun toPayload(orig: ActionPayload, f: EditForm, today: LocalDate = LocalDate.now()): Result {
@@ -302,6 +311,23 @@ object CardEdit {
                 if (day == null) fail("date", "Tarih YYYY-AA-GG biçiminde olmalı.")
                 if (f.note.trim().length > ToolDefs.MAX_NOTE) fail("note", "Not en fazla ${ToolDefs.MAX_NOTE} karakter olabilir.")
                 if (bad.isEmpty()) ActionPayload.LogWorkout(day!!.toEpochDay(), name, sets!!, reps!!, kg!!, f.note.trim()) else null
+            }
+            is ActionPayload.LogMeasurement -> {
+                val w = com.emir.gym.data.BodyLogic.parseCm(f.waist)
+                if (w == null || w !in com.emir.gym.data.BodyLogic.WAIST) fail("waist", "Bel 40 ile 250 cm arasında olmalı.")
+                val n = com.emir.gym.data.BodyLogic.parseCm(f.neck)
+                if (n == null || n !in com.emir.gym.data.BodyLogic.NECK) fail("neck", "Boyun 20 ile 70 cm arasında olmalı.")
+                var h: Double? = null
+                if (f.hip.isNotBlank()) {
+                    h = com.emir.gym.data.BodyLogic.parseCm(f.hip)
+                    if (h == null || h !in com.emir.gym.data.BodyLogic.HIP) fail("hip", "Kalça 50 ile 250 cm arasında olmalı.")
+                }
+                val day = try { LocalDate.parse(f.date.trim()) } catch (e: java.time.format.DateTimeParseException) { null }
+                if (day == null) fail("date", "Tarih YYYY-AA-GG biçiminde olmalı.")
+                if (bad.isEmpty()) ActionPayload.LogMeasurement(day!!.toEpochDay(), w!!, n!!, h, orig.replaces && day.toEpochDay() == orig.epochDay) else null
+            }
+            is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting -> {
+                fail("", com.emir.gym.assistant.WriteCodec.NOT_EDITABLE); null
             }
         }
         if (payload == null) return Result.Invalid(bad, msg ?: "Değerler geçersiz.")

@@ -247,7 +247,7 @@ class AssistantUiModel(
         when (r) {
             is ConfirmResult.Confirmed -> {
                 val tab = payload?.let { ActionTargets.tabFor(it) }
-                say(str(R.string.asst_added_toast, r.summary) + (r.record?.let { "\n$it" } ?: ""), payload?.let { str(ActionTargets.labelRes(it)) }, tab)
+                say(str(if (payload != null && ActionTargets.isControl(payload)) R.string.asst_wt_applied_toast else R.string.asst_added_toast, r.summary) + (r.record?.let { "\n$it" } ?: ""), payload?.let { str(ActionTargets.labelRes(it)) }, tab)
             }
             is ConfirmResult.AlreadyConfirmed -> say(str(R.string.asst_already_confirmed))
             is ConfirmResult.AlreadyRejected -> say(str(R.string.asst_already_rejected))
@@ -308,13 +308,19 @@ class AssistantUiModel(
 object ActionTargets {
     fun tabFor(p: ActionPayload): Int = when (p) {
         is ActionPayload.AddMeal, is ActionPayload.AddWater -> 3
-        is ActionPayload.LogWeight -> 4
-        is ActionPayload.LogActivity, is ActionPayload.LogWorkout -> 0
+        is ActionPayload.LogWeight, is ActionPayload.LogMeasurement -> 4
+        is ActionPayload.UpdateProfile, is ActionPayload.UpdateSetting -> 4
+        is ActionPayload.LogActivity, is ActionPayload.LogWorkout, is ActionPayload.EditPlan -> 0
     }
+
+    /** Profil, plan ve ayar onerileri: 'Ekle' degil 'Onayla / Uygulandi' dili, Duzenle yok. */
+    fun isControl(p: ActionPayload): Boolean =
+        p is ActionPayload.UpdateProfile || p is ActionPayload.EditPlan || p is ActionPayload.UpdateSetting
 
     fun labelRes(p: ActionPayload): Int = when (p) {
         is ActionPayload.AddMeal, is ActionPayload.AddWater -> R.string.asst_see_nutrition
-        is ActionPayload.LogWeight -> R.string.asst_see_settings
-        is ActionPayload.LogActivity, is ActionPayload.LogWorkout -> R.string.asst_see_workout
+        is ActionPayload.LogWeight, is ActionPayload.LogMeasurement -> R.string.asst_see_settings
+        is ActionPayload.UpdateProfile, is ActionPayload.UpdateSetting -> R.string.asst_see_settings
+        is ActionPayload.LogActivity, is ActionPayload.LogWorkout, is ActionPayload.EditPlan -> R.string.asst_see_workout
     }
 }

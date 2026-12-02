@@ -24,6 +24,10 @@ interface BodyMeasurementDao {
     @Query("SELECT * FROM body_measurements ORDER BY date")
     fun observeAll(): Flow<List<BodyMeasurement>>
 
+    /** Tek gunun olcusu (yoksa null). */
+    @Query("SELECT * FROM body_measurements WHERE date = :epochDay")
+    suspend fun on(epochDay: Long): BodyMeasurement?
+
     /** Ekle ya da ayni gunun ustune yaz. */
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(m: BodyMeasurement)

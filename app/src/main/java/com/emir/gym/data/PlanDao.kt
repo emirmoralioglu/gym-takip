@@ -19,6 +19,10 @@ abstract class PlanDao {
     @Query("SELECT * FROM plan_exercises WHERE weekday = :weekday ORDER BY position, id")
     abstract suspend fun exercisesOf(weekday: Int): List<PlanExercise>
 
+    /** Tek gun satiri (yoksa null); asistan plan duzenlemesi gunun turunu kontrol eder. */
+    @Query("SELECT * FROM plan_days WHERE weekday = :weekday")
+    abstract suspend fun dayOf(weekday: Int): PlanDay?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     protected abstract suspend fun upsertDayRaw(day: PlanDay)
 

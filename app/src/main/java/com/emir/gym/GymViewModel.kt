@@ -81,7 +81,7 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Sohbet asistani (arka plan katmani); ilk kullanimda olusturulur. Arayuz sonraki turda baglanir. */
     val assistant: com.emir.gym.assistant.AssistantController by lazy {
-        com.emir.gym.assistant.AssistantController(app, viewModelScope) { goals.value }
+        com.emir.gym.assistant.AssistantController(app, viewModelScope, settingsStore) { goals.value }
     }
 
     /** Sohbet ekraninin durumu (taslak, gorseller, olaylar); ekran dondurmede korunur. */

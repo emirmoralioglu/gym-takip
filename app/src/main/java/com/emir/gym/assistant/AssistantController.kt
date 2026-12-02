@@ -25,14 +25,19 @@ data class SendResult(val stored: Boolean, val error: AssistantError?, val cance
 class AssistantController(
     private val app: Application,
     private val scope: CoroutineScope,
+    /** Ayarlar ekraniyla AYNI ornek (StateFlow'lar guncel kalsin); verilmezse yeni ornek. */
+    private val settingsStore: com.emir.gym.data.SettingsStore = com.emir.gym.data.SettingsStore(app),
     goals: () -> NutritionGoals,
 ) {
     private val debuggable = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
     val repository = AssistantRepository(
         AppDatabase.get(app), goals,
-        creatine = { com.emir.gym.data.SettingsStore(app).reminders.value.creatine },
-        profile = { com.emir.gym.data.SettingsStore(app).profile.value },
+        creatine = { settingsStore.reminders.value.creatine },
+        profile = { settingsStore.profile.value },
+        reminders = { settingsStore.reminders.value },
+        persistentTracker = { com.emir.gym.reminder.WaterTracker.isEnabled(app) },
+        gateway = RoomWriteGateway(AppDatabase.get(app), settingsStore, app),
     )
     val settings = AssistantSettings(app, allowLocalCleartext = debuggable)
     val keys = ApiKeyStore(app)
@@ -47,7 +52,7 @@ class AssistantController(
 
     private val tools = ToolExecutor(
         store = repository.actions,
-        writer = TrackingRecordWriter(AppDatabase.get(app).trackingDao(), AppDatabase.get(app).workoutDao()),
+        writer = repository.writer,
         readData = { repository.readData() },
         autoAdd = { settings.config.value.autoAdd },
     )

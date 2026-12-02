@@ -42,8 +42,8 @@ import com.emir.gym.ui.theme.Radii
 import java.time.LocalDate
 
 private val EditFormSaver = listSaver<EditForm, String>(
-    save = { listOf(it.description, it.protein, it.calories, it.carbs, it.fat, it.ml, it.kg, it.minutes, it.distance, it.note, it.exercise, it.sets, it.reps, it.date) },
-    restore = { EditForm(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7], it[8], it[9], it[10], it[11], it[12], it[13]) },
+    save = { listOf(it.description, it.protein, it.calories, it.carbs, it.fat, it.ml, it.kg, it.minutes, it.distance, it.note, it.exercise, it.sets, it.reps, it.date, it.waist, it.neck, it.hip) },
+    restore = { EditForm(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7], it[8], it[9], it[10], it[11], it[12], it[13], it[14], it[15], it[16]) },
 )
 
 /** Sohbet icindeki oneri karti: Ekle / Duzenle / Reddet, durum rozeti, otomatik eklendi gosterimi. */
@@ -57,6 +57,7 @@ fun ActionCardView(card: ActionCard, ui: AssistantUiModel, onGoTab: (Int) -> Uni
     var errors by remember(card.id) { mutableStateOf<Set<String>>(emptySet()) }
     var errorText by remember(card.id) { mutableStateOf<String?>(null) }
     val pending = card.status == PendingStatus.PENDING
+    val control = ActionTargets.isControl(card.payload)
 
     Column(
         Modifier
@@ -83,7 +84,13 @@ fun ActionCardView(card: ActionCard, ui: AssistantUiModel, onGoTab: (Int) -> Uni
             Text(stringResource(R.string.asst_edited_note), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
 
-        if (pending && editing) {
+        if (pending && control) {
+            Text(stringResource(R.string.asst_wt_confirm_note), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                CardButton(stringResource(R.string.asst_wt_apply), primary = true) { ui.confirm(card) }
+                CardButton(stringResource(R.string.asst_reject), primary = false) { ui.reject(card) }
+            }
+        } else if (pending && editing) {
             EditFields(card.payload, form, errors, onChange = { form = it; errors = emptySet(); errorText = null })
             errorText?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = scheme.error) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -117,6 +124,10 @@ private fun cardTitle(p: ActionPayload): Int = when (p) {
     is ActionPayload.LogWeight -> R.string.asst_card_weight
     is ActionPayload.LogActivity -> R.string.asst_card_activity
     is ActionPayload.LogWorkout -> R.string.asst_card_workout
+    is ActionPayload.LogMeasurement -> R.string.asst_wt_card_measure
+    is ActionPayload.UpdateProfile -> R.string.asst_wt_card_profile
+    is ActionPayload.EditPlan -> R.string.asst_wt_card_plan
+    is ActionPayload.UpdateSetting -> R.string.asst_wt_card_setting
 }
 
 @Composable
@@ -127,6 +138,7 @@ private fun StatusBadge(card: ActionCard) {
         card.status == PendingStatus.PENDING -> Triple(R.string.asst_badge_pending, scheme.surfaceContainerHighest, scheme.onSurface)
         card.status == PendingStatus.REJECTED -> Triple(R.string.asst_badge_rejected, scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
         card.auto -> Triple(R.string.asst_badge_auto, c.accentSoft, c.accent)
+        ActionTargets.isControl(card.payload) -> Triple(R.string.asst_wt_badge_applied, c.accentSoft, c.accent)
         else -> Triple(R.string.asst_badge_added, c.accentSoft, c.accent)
     }
     Text(
@@ -204,6 +216,39 @@ private fun CardSummary(p: ActionPayload) {
                 }
                 if (p.note.isNotEmpty()) Text(p.note, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
+            is ActionPayload.LogMeasurement -> {
+                Text(
+                    "${stringResource(R.string.asst_wt_measure_prefix)}: " + listOfNotNull(
+                        stringResource(R.string.asst_wt_waist_value, g(p.waistCm)),
+                        stringResource(R.string.asst_wt_neck_value, g(p.neckCm)),
+                        p.hipCm?.let { stringResource(R.string.asst_wt_hip_value, g(it)) },
+                        com.emir.gym.assistant.WriteText.dayMonth(p.epochDay),
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface,
+                )
+                if (p.replaces) Text(
+                    stringResource(R.string.asst_wt_overwrite_note) + if (p.hipCm == null) " " + stringResource(R.string.asst_wt_hip_kept) else "",
+                    style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+                )
+            }
+            is ActionPayload.UpdateProfile -> {
+                com.emir.gym.assistant.WriteText.profileLines(p).forEach {
+                    Text(it, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+                }
+            }
+            is ActionPayload.EditPlan -> {
+                Text(com.emir.gym.assistant.WriteText.planHead(p) + ":", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                Text(com.emir.gym.assistant.WriteText.planBody(p), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+                when {
+                    p.op == com.emir.gym.assistant.PlanOp.REMOVE ->
+                        Text(stringResource(R.string.asst_wt_keep_history), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                    p.op == com.emir.gym.assistant.PlanOp.ADD && !p.inCatalog ->
+                        Text(stringResource(R.string.asst_wt_not_in_catalog), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                }
+            }
+            is ActionPayload.UpdateSetting -> {
+                Text(com.emir.gym.assistant.WriteText.setting(p), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+            }
         }
     }
 }
@@ -249,6 +294,15 @@ private fun EditFields(p: ActionPayload, f: EditForm, errors: Set<String>, onCha
                 GymField(f.date, { onChange(f.copy(date = it.take(10))) }, stringResource(R.string.asst_f_date), isError = "date" in errors)
                 GymField(f.note, { onChange(f.copy(note = it.take(ToolDefsNote + 20))) }, stringResource(R.string.asst_f_note), isError = "note" in errors)
             }
+            is ActionPayload.LogMeasurement -> {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GymField(f.waist, { onChange(f.copy(waist = com.emir.gym.data.BodyLogic.sanitizeCm(it))) }, stringResource(R.string.asst_wt_f_waist), Modifier.weight(1f), KeyboardType.Decimal, suffix = "cm", isError = "waist" in errors)
+                    GymField(f.neck, { onChange(f.copy(neck = com.emir.gym.data.BodyLogic.sanitizeCm(it))) }, stringResource(R.string.asst_wt_f_neck), Modifier.weight(1f), KeyboardType.Decimal, suffix = "cm", isError = "neck" in errors)
+                }
+                GymField(f.hip, { onChange(f.copy(hip = com.emir.gym.data.BodyLogic.sanitizeCm(it))) }, stringResource(R.string.asst_wt_f_hip), keyboardType = KeyboardType.Decimal, suffix = "cm", isError = "hip" in errors)
+                GymField(f.date, { onChange(f.copy(date = it.take(10))) }, stringResource(R.string.asst_f_date), isError = "date" in errors)
+            }
+            is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting -> Unit
         }
     }
 }
