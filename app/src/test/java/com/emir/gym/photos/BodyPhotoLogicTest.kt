@@ -54,9 +54,9 @@ class BodyPhotoLogicTest {
     }
 
     @Test fun measureLine() {
-        assertEquals("82,4 kg · bel 85,5 cm", BodyPhotoLogic.measureLine(82.4, 85.5))
-        assertEquals("82,4 kg", BodyPhotoLogic.measureLine(82.4, null))
-        assertEquals("bel 85,5 cm", BodyPhotoLogic.measureLine(null, 85.5))
+        assertEquals("82.4 kg · bel 85.5 cm", BodyPhotoLogic.measureLine(82.4, 85.5))
+        assertEquals("82.4 kg", BodyPhotoLogic.measureLine(82.4, null))
+        assertEquals("bel 85.5 cm", BodyPhotoLogic.measureLine(null, 85.5))
         assertNull(BodyPhotoLogic.measureLine(null, null))
     }
 
@@ -66,16 +66,16 @@ class BodyPhotoLogicTest {
         val b = photo(2, 1042)
         val w = listOf(BodyWeight(990, 82.4), BodyWeight(1040, 80.6))
         val m = listOf(BodyMeasurement(990, 85.5, 38.0), BodyMeasurement(1040, 83.0, 38.0))
-        assertEquals("iki fotoğraf arası 42 gün · −1,8 kg · bel −2,5 cm", BodyPhotoLogic.diffText(a, b, w, m))
+        assertEquals("iki fotoğraf arası 42 gün · −1.8 kg · bel −2.5 cm", BodyPhotoLogic.diffText(a, b, w, m))
         // secim sirasi sonucu degistirmez
-        assertEquals("iki fotoğraf arası 42 gün · −1,8 kg · bel −2,5 cm", BodyPhotoLogic.diffText(b, a, w, m))
+        assertEquals("iki fotoğraf arası 42 gün · −1.8 kg · bel −2.5 cm", BodyPhotoLogic.diffText(b, a, w, m))
     }
 
     @Test fun diffTextPositiveAndMissingParts() {
         val a = photo(1, 1000)
         val b = photo(2, 1001)
         val w = listOf(BodyWeight(1000, 80.0), BodyWeight(1001, 80.5))
-        assertEquals("iki fotoğraf arası 1 gün · +0,5 kg", BodyPhotoLogic.diffText(a, b, w, emptyList()))
+        assertEquals("iki fotoğraf arası 1 gün · +0.5 kg", BodyPhotoLogic.diffText(a, b, w, emptyList()))
         assertEquals("iki fotoğraf arası aynı gün", BodyPhotoLogic.diffText(a, a, emptyList(), emptyList()))
         // yalniz bir ucta veri varsa fark uydurulmaz
         assertEquals("iki fotoğraf arası 1 gün", BodyPhotoLogic.diffText(a, b, listOf(BodyWeight(1001, 80.5)), emptyList()))

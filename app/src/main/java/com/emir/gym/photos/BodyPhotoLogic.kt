@@ -4,7 +4,6 @@ import com.emir.gym.assistant.TextClean
 import com.emir.gym.data.BodyMeasurement
 import com.emir.gym.data.BodyPhoto
 import com.emir.gym.data.BodyWeight
-import java.util.Locale
 
 /** Ay basligi altindaki fotograflar (en yeni ay en uste). */
 data class PhotoMonth(val year: Int, val month: Int, val photos: List<BodyPhoto>) {
@@ -89,7 +88,7 @@ object BodyPhotoLogic {
     fun orphans(files: List<PhotoFileInfo>, referenced: Set<String>, nowMs: Long, minAgeMs: Long = ORPHAN_MIN_AGE_MS): List<String> =
         files.filter { it.name !in referenced && nowMs - it.lastModified >= minAgeMs }.map { it.name }
 
-    private fun num(v: Double): String = String.format(Locale.US, "%.1f", v).replace('.', ',')
+    private fun num(v: Double): String = com.emir.gym.ui.components.UiFormat.number(v, 1)
 
     /** Isaretli fark: -1,8 -> '−1,8' (gercek eksi isareti), +0,5 -> '+0,5', yuvarlaninca 0 -> '0,0'. */
     private fun signed(v: Double): String {
