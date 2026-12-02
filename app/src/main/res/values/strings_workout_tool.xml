@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="asst_card_workout">Antrenman seti</string>
+    <string name="asst_wk_summary">%1$d set × %2$d tekrar @ %3$s kg</string>
+    <string name="asst_wk_summary_bw">%1$d set × %2$d tekrar · vücut ağırlığı</string>
+    <string name="asst_wk_not_in_catalog">Katalogda yok; kas grubu boş kalır.</string>
+    <string name="asst_f_exercise">Hareket</string>
+    <string name="asst_f_sets">Set</string>
+    <string name="asst_f_reps">Tekrar</string>
+    <string name="asst_f_date">Tarih (YYYY-AA-GG)</string>
+</resources>

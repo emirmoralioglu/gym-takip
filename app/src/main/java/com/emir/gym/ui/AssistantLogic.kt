@@ -209,6 +209,10 @@ data class EditForm(
     val minutes: String = "",
     val distance: String = "",
     val note: String = "",
+    val exercise: String = "",
+    val sets: String = "",
+    val reps: String = "",
+    val date: String = "",
 )
 
 object CardEdit {
@@ -228,6 +232,10 @@ object CardEdit {
         is ActionPayload.AddWater -> EditForm(ml = p.ml.toString())
         is ActionPayload.LogWeight -> EditForm(kg = num(p.kg))
         is ActionPayload.LogActivity -> EditForm(minutes = p.minutes.toString(), distance = p.distanceM?.toString().orEmpty(), note = p.note)
+        is ActionPayload.LogWorkout -> EditForm(
+            kg = num(p.weightKg), note = p.note, exercise = p.exercise, sets = p.sets.toString(), reps = p.reps.toString(),
+            date = LocalDate.ofEpochDay(p.epochDay).toString(),
+        )
     }
 
     fun toPayload(orig: ActionPayload, f: EditForm, today: LocalDate = LocalDate.now()): Result {
@@ -279,6 +287,21 @@ object CardEdit {
                 }
                 if (f.note.trim().length > ToolDefs.MAX_NOTE) fail("note", "Not en fazla ${ToolDefs.MAX_NOTE} karakter olabilir.")
                 if (bad.isEmpty()) ActionPayload.LogActivity(orig.epochDay, orig.activity, min!!, dist, f.note.trim()) else null
+            }
+            is ActionPayload.LogWorkout -> {
+                val name = com.emir.gym.assistant.TextClean.clean(f.exercise)
+                if (name.isEmpty()) fail("exercise", "Hareket adı boş olamaz.")
+                else if (name.length > com.emir.gym.data.ExerciseCatalog.MAX_NAME_LENGTH) fail("exercise", "Hareket adı en fazla ${com.emir.gym.data.ExerciseCatalog.MAX_NAME_LENGTH} karakter olabilir.")
+                val sets = f.sets.trim().takeIf { Regex("^\\d{1,3}$").matches(it) }?.toInt()
+                if (sets == null || sets < 1 || sets > ToolDefs.MAX_SETS) fail("sets", "Set sayısı 1 ile ${ToolDefs.MAX_SETS} arasında olmalı.")
+                val reps = f.reps.trim().takeIf { Regex("^\\d{1,4}$").matches(it) }?.toInt()
+                if (reps == null || reps < 1 || reps > ToolDefs.MAX_REPS) fail("reps", "Tekrar 1 ile ${ToolDefs.MAX_REPS} arasında olmalı.")
+                val kg = MealForm.parseDecimal(f.kg)
+                if (kg == null || kg < 0.0 || kg > ToolDefs.MAX_KG) fail("kg", "Ağırlık 0 ile ${ToolDefs.MAX_KG} kg arasında olmalı.")
+                val day = try { LocalDate.parse(f.date.trim()) } catch (e: java.time.format.DateTimeParseException) { null }
+                if (day == null) fail("date", "Tarih YYYY-AA-GG biçiminde olmalı.")
+                if (f.note.trim().length > ToolDefs.MAX_NOTE) fail("note", "Not en fazla ${ToolDefs.MAX_NOTE} karakter olabilir.")
+                if (bad.isEmpty()) ActionPayload.LogWorkout(day!!.toEpochDay(), name, sets!!, reps!!, kg!!, f.note.trim()) else null
             }
         }
         if (payload == null) return Result.Invalid(bad, msg ?: "Değerler geçersiz.")

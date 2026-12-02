@@ -43,7 +43,7 @@ class AssistantController(
 
     private val tools = ToolExecutor(
         store = repository.actions,
-        writer = TrackingRecordWriter(AppDatabase.get(app).trackingDao()),
+        writer = TrackingRecordWriter(AppDatabase.get(app).trackingDao(), AppDatabase.get(app).workoutDao()),
         readData = { repository.readData() },
         autoAdd = { settings.config.value.autoAdd },
     )

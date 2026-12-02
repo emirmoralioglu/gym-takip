@@ -72,6 +72,19 @@ object ActionEdit {
                 TextClean.clean(p.note).length > ToolDefs.MAX_NOTE -> "Not en fazla ${ToolDefs.MAX_NOTE} karakter olabilir."
                 else -> null
             }
+            is ActionPayload.LogWorkout -> {
+                val name = TextClean.clean(p.exercise)
+                when {
+                    name.isEmpty() -> "Hareket adı boş olamaz."
+                    name.length > com.emir.gym.data.ExerciseCatalog.MAX_NAME_LENGTH ->
+                        "Hareket adı en fazla ${com.emir.gym.data.ExerciseCatalog.MAX_NAME_LENGTH} karakter olabilir."
+                    p.sets < 1 || p.sets > ToolDefs.MAX_SETS -> "Set sayısı 1 ile ${ToolDefs.MAX_SETS} arasında olmalı."
+                    p.reps < 1 || p.reps > ToolDefs.MAX_REPS -> "Tekrar 1 ile ${ToolDefs.MAX_REPS} arasında olmalı."
+                    bad(p.weightKg, ToolDefs.MAX_KG.toDouble()) -> "Ağırlık 0 ile ${ToolDefs.MAX_KG} kg arasında olmalı."
+                    TextClean.clean(p.note).length > ToolDefs.MAX_NOTE -> "Not en fazla ${ToolDefs.MAX_NOTE} karakter olabilir."
+                    else -> null
+                }
+            }
         }
     }
 
@@ -86,6 +99,11 @@ object ActionEdit {
             fatG = p.fatG?.let { if (it.isFinite()) round1(it) else it },
         )
         is ActionPayload.LogActivity -> p.copy(note = TextClean.clean(p.note))
+        is ActionPayload.LogWorkout -> p.copy(
+            exercise = com.emir.gym.data.ExerciseCatalog.displayName(TextClean.clean(p.exercise)),
+            note = TextClean.clean(p.note),
+            weightKg = if (p.weightKg.isFinite()) Math.round(p.weightKg * 100) / 100.0 else p.weightKg,
+        )
         is ActionPayload.LogWeight -> if (p.kg.isFinite()) p.copy(kg = Math.round(p.kg * 100) / 100.0) else p
         else -> p
     }

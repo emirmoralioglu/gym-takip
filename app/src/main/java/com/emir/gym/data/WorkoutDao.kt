@@ -20,6 +20,17 @@ interface WorkoutDao {
     @Insert
     suspend fun insertAll(entries: List<WorkoutEntry>)
 
+    // Asistan seti: ayni islemde N satir yazar, id'leri doner (hepsi ya da hicbiri).
+    @Insert
+    suspend fun insertAllReturningIds(entries: List<WorkoutEntry>): List<Long>
+
+    // Tek seferlik okuma (islem icinde Flow beklenmez).
+    @Query("SELECT * FROM workout_entries")
+    suspend fun getAll(): List<WorkoutEntry>
+
+    @Query("SELECT * FROM custom_exercises")
+    suspend fun getCustom(): List<CustomExercise>
+
     @Delete
     suspend fun delete(entry: WorkoutEntry)
 
