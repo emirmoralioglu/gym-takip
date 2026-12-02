@@ -4,10 +4,11 @@ import com.emir.gym.data.ActivityLog
 import com.emir.gym.data.BodyWeight
 import com.emir.gym.data.Meal
 import com.emir.gym.data.WaterLog
+import com.emir.gym.ui.NutritionUi
 import java.time.LocalDate
 
 sealed interface ConfirmResult {
-    data class Confirmed(val actionId: Long, val summary: String, val ref: String) : ConfirmResult
+    data class Confirmed(val actionId: Long, val summary: String, val ref: String, val record: String? = null) : ConfirmResult
     /** Daha once onaylanmis (cift dokunus / tekrar): yeni kayit yazilmadi. */
     data class AlreadyConfirmed(val actionId: Long) : ConfirmResult
     data class AlreadyRejected(val actionId: Long) : ConfirmResult
@@ -26,10 +27,49 @@ interface ActionStore {
 /** Dogrulanmis oneriyi mevcut tablolara yazar; kaydin referansini doner. */
 fun interface RecordWriter {
     suspend fun write(p: ActionPayload): String
+
+    /** Yazmadan ONCE cagrilir (ayni islemde); rekor kirilacaksa kisa bilgi metni, yoksa null. */
+    suspend fun recordNote(p: ActionPayload): String? = null
 }
 
-class TrackingRecordWriter(private val dao: com.emir.gym.data.TrackingDao) : RecordWriter {
+/** Onay: durum gecisi + yazim tek atomik islemde; [edited] verilirse yazilan kayit odur (ActionRef'e islenir). */
+suspend fun ActionStore.confirmRecording(id: Long, writer: RecordWriter, edited: ActionPayload? = null): ConfirmResult {
+    var note: String? = null
+    val r = confirm(id) { orig ->
+        val p = if (edited != null) { require(orig.type == edited.type) { "tur degisemez" }; edited } else orig
+        note = writer.recordNote(p)
+        val ref = writer.write(p)
+        if (edited != null) ActionRef.withEdit(ref, p) else ref
+    }
+    return if (r is ConfirmResult.Confirmed) r.copy(summary = edited?.let { ToolValidator.describe(it) } ?: r.summary, record = note) else r
+}
+
+class TrackingRecordWriter(
+    private val dao: com.emir.gym.data.TrackingDao,
+    private val workout: com.emir.gym.data.WorkoutDao? = null,
+) : RecordWriter {
+    private fun rows(p: ActionPayload.LogWorkout, custom: List<com.emir.gym.data.CustomExercise>): List<com.emir.gym.data.WorkoutEntry> {
+        val group = com.emir.gym.data.ExerciseCatalog.groupOfName(p.exercise, custom)?.name.orEmpty()
+        // Her set ayri, tek setlik satir: gun klasoru plan satirlariyla ayni modelde eslestirir.
+        return List(p.sets) { com.emir.gym.data.WorkoutEntry(0, p.epochDay, p.exercise, 1, p.reps, p.weightKg, p.note, group) }
+    }
+
+    override suspend fun recordNote(p: ActionPayload): String? {
+        if (p !is ActionPayload.LogWorkout || workout == null) return null
+        val first = rows(p, emptyList()).first()
+        val r = com.emir.gym.data.Records.check(workout.getAll(), first) ?: return null
+        return buildString {
+            append("Yeni rekor: ${r.exercise}")
+            if (r.weightBroken) append(", en ağır ${NutritionUi.grams(r.weightKg)} kg")
+            if (r.oneRmBroken) append(", tahmini 1RM ${NutritionUi.grams(r.oneRm)} kg")
+        }
+    }
+
     override suspend fun write(p: ActionPayload): String = when (p) {
+        is ActionPayload.LogWorkout -> {
+            val w = checkNotNull(workout) { "antrenman yazici yok" }
+            "workout:" + w.insertAllReturningIds(rows(p, w.getCustom())).joinToString(",")
+        }
         is ActionPayload.AddMeal -> "meal:" + dao.upsertMeal(
             Meal(0, p.epochDay, p.mealType, p.description, p.proteinG, p.calories, p.carbsG, p.fatG)
         )
@@ -86,14 +126,14 @@ class ToolExecutor(
             return ToolOutcome("Öneri kullanıcı onayına sunuldu (henüz kaydedilmedi): $summary", false, id)
         }
         return when (val r = confirm(id)) {
-            is ConfirmResult.Confirmed -> ToolOutcome("Eklendi: $summary", false, id, written = true)
+            is ConfirmResult.Confirmed -> ToolOutcome("Eklendi: $summary" + (r.record?.let { " ($it)" } ?: ""), false, id, written = true)
             is ConfirmResult.AlreadyConfirmed -> ToolOutcome("Eklendi: $summary", false, id, written = true)
             else -> ToolOutcome("Otomatik eklenemedi; öneri kullanıcı onayına sunuldu (henüz kaydedilmedi): $summary", false, id)
         }
     }
 
     suspend fun confirm(id: Long): ConfirmResult = try {
-        store.confirm(id) { p -> writer.write(p) }
+        store.confirmRecording(id, writer)
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {

@@ -73,13 +73,7 @@ suspend fun confirmEditedWith(
     val clean = ActionEdit.normalize(edited)
     ActionEdit.check(clean, today)?.let { return ConfirmResult.Failed(it) }
     return try {
-        when (val r = actions.confirm(actionId) { orig ->
-            require(orig.type == clean.type) { "tur degisemez" }
-            ActionRef.withEdit(writer.write(clean), clean)
-        }) {
-            is ConfirmResult.Confirmed -> r.copy(summary = ToolValidator.describe(clean))
-            else -> r
-        }
+        actions.confirmRecording(actionId, writer, clean)
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {
@@ -95,7 +89,7 @@ class AssistantRepository(
 ) {
     val chat: ChatStore = RoomChatStore(db.chatDao())
     val actions: ActionStore = RoomActionStore(db)
-    private val writer = TrackingRecordWriter(db.trackingDao())
+    private val writer = TrackingRecordWriter(db.trackingDao(), db.workoutDao())
 
     fun observeMessages() = db.chatDao().observeMessages()
     fun observeActions() = db.chatDao().observeActions()
@@ -118,7 +112,7 @@ class AssistantRepository(
 
     /** Onay: oneriyi mevcut tablolara yazar. Ayni oneri iki kez uygulanmaz (cift dokunus guvenli). */
     suspend fun confirm(actionId: Long): ConfirmResult = try {
-        actions.confirm(actionId) { writer.write(it) }
+        actions.confirmRecording(actionId, writer)
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (e: Exception) {

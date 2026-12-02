@@ -247,7 +247,7 @@ class AssistantUiModel(
         when (r) {
             is ConfirmResult.Confirmed -> {
                 val tab = payload?.let { ActionTargets.tabFor(it) }
-                say(str(R.string.asst_added_toast, r.summary), payload?.let { str(ActionTargets.labelRes(it)) }, tab)
+                say(str(R.string.asst_added_toast, r.summary) + (r.record?.let { "\n$it" } ?: ""), payload?.let { str(ActionTargets.labelRes(it)) }, tab)
             }
             is ConfirmResult.AlreadyConfirmed -> say(str(R.string.asst_already_confirmed))
             is ConfirmResult.AlreadyRejected -> say(str(R.string.asst_already_rejected))
@@ -309,12 +309,12 @@ object ActionTargets {
     fun tabFor(p: ActionPayload): Int = when (p) {
         is ActionPayload.AddMeal, is ActionPayload.AddWater -> 3
         is ActionPayload.LogWeight -> 4
-        is ActionPayload.LogActivity -> 0
+        is ActionPayload.LogActivity, is ActionPayload.LogWorkout -> 0
     }
 
     fun labelRes(p: ActionPayload): Int = when (p) {
         is ActionPayload.AddMeal, is ActionPayload.AddWater -> R.string.asst_see_nutrition
         is ActionPayload.LogWeight -> R.string.asst_see_settings
-        is ActionPayload.LogActivity -> R.string.asst_see_workout
+        is ActionPayload.LogActivity, is ActionPayload.LogWorkout -> R.string.asst_see_workout
     }
 }

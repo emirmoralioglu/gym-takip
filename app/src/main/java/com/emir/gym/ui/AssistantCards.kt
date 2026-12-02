@@ -42,8 +42,8 @@ import com.emir.gym.ui.theme.Radii
 import java.time.LocalDate
 
 private val EditFormSaver = listSaver<EditForm, String>(
-    save = { listOf(it.description, it.protein, it.calories, it.carbs, it.fat, it.ml, it.kg, it.minutes, it.distance, it.note) },
-    restore = { EditForm(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7], it[8], it[9]) },
+    save = { listOf(it.description, it.protein, it.calories, it.carbs, it.fat, it.ml, it.kg, it.minutes, it.distance, it.note, it.exercise, it.sets, it.reps, it.date) },
+    restore = { EditForm(it[0], it[1], it[2], it[3], it[4], it[5], it[6], it[7], it[8], it[9], it[10], it[11], it[12], it[13]) },
 )
 
 /** Sohbet icindeki oneri karti: Ekle / Duzenle / Reddet, durum rozeti, otomatik eklendi gosterimi. */
@@ -116,6 +116,7 @@ private fun cardTitle(p: ActionPayload): Int = when (p) {
     is ActionPayload.AddWater -> R.string.asst_card_water
     is ActionPayload.LogWeight -> R.string.asst_card_weight
     is ActionPayload.LogActivity -> R.string.asst_card_activity
+    is ActionPayload.LogWorkout -> R.string.asst_card_workout
 }
 
 @Composable
@@ -187,9 +188,28 @@ private fun CardSummary(p: ActionPayload) {
                 )
                 if (p.note.isNotEmpty()) Text(p.note, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
+            is ActionPayload.LogWorkout -> {
+                Text(
+                    LocalDate.ofEpochDay(p.epochDay).format(WorkoutDayFmt),
+                    style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+                )
+                Text(p.exercise, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+                Text(
+                    if (p.weightKg > 0) stringResource(R.string.asst_wk_summary, p.sets, p.reps, UiFormat.number(p.weightKg))
+                    else stringResource(R.string.asst_wk_summary_bw, p.sets, p.reps),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = scheme.onSurface,
+                )
+                if (!p.inCatalog) {
+                    Text(stringResource(R.string.asst_wk_not_in_catalog), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                }
+                if (p.note.isNotEmpty()) Text(p.note, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
         }
     }
 }
+
+private val WorkoutDayFmt: java.time.format.DateTimeFormatter =
+    java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", java.util.Locale("tr", "TR"))
 
 @Composable
 private fun EditFields(p: ActionPayload, f: EditForm, errors: Set<String>, onChange: (EditForm) -> Unit) {
@@ -217,6 +237,16 @@ private fun EditFields(p: ActionPayload, f: EditForm, errors: Set<String>, onCha
                         GymField(f.distance, { onChange(f.copy(distance = it.filter(Char::isDigit).take(6))) }, stringResource(R.string.asst_f_distance), Modifier.weight(1f), KeyboardType.Number, suffix = "m", isError = "distance" in errors)
                     }
                 }
+                GymField(f.note, { onChange(f.copy(note = it.take(ToolDefsNote + 20))) }, stringResource(R.string.asst_f_note), isError = "note" in errors)
+            }
+            is ActionPayload.LogWorkout -> {
+                GymField(f.exercise, { onChange(f.copy(exercise = it.take(com.emir.gym.data.ExerciseCatalog.MAX_NAME_LENGTH + 20))) }, stringResource(R.string.asst_f_exercise), isError = "exercise" in errors)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GymField(f.sets, { onChange(f.copy(sets = it.filter(Char::isDigit).take(3))) }, stringResource(R.string.asst_f_sets), Modifier.weight(1f), KeyboardType.Number, isError = "sets" in errors)
+                    GymField(f.reps, { onChange(f.copy(reps = it.filter(Char::isDigit).take(4))) }, stringResource(R.string.asst_f_reps), Modifier.weight(1f), KeyboardType.Number, isError = "reps" in errors)
+                    GymField(f.kg, { onChange(f.copy(kg = UiFormat.sanitizeKg(it))) }, stringResource(R.string.asst_f_kg), Modifier.weight(1f), KeyboardType.Decimal, isError = "kg" in errors)
+                }
+                GymField(f.date, { onChange(f.copy(date = it.take(10))) }, stringResource(R.string.asst_f_date), isError = "date" in errors)
                 GymField(f.note, { onChange(f.copy(note = it.take(ToolDefsNote + 20))) }, stringResource(R.string.asst_f_note), isError = "note" in errors)
             }
         }

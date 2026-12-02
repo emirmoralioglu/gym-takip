@@ -1,6 +1,7 @@
 package com.emir.gym.assistant
 
 import com.emir.gym.data.ActivityType
+import com.emir.gym.data.ExerciseCatalog
 import com.emir.gym.data.MealType
 import com.emir.gym.ui.MealForm
 import com.emir.gym.ui.NutritionUi
@@ -14,10 +15,11 @@ object ToolDefs {
     const val ADD_WATER = "add_water"
     const val LOG_BODY_WEIGHT = "log_body_weight"
     const val LOG_ACTIVITY = "log_activity"
+    const val LOG_WORKOUT = "log_workout"
     const val GET_DAY_SUMMARY = "get_day_summary"
     const val GET_TODAY_PLAN = "get_today_plan"
 
-    val WRITE_TOOLS = setOf(ADD_MEAL, ADD_WATER, LOG_BODY_WEIGHT, LOG_ACTIVITY)
+    val WRITE_TOOLS = setOf(ADD_MEAL, ADD_WATER, LOG_BODY_WEIGHT, LOG_ACTIVITY, LOG_WORKOUT)
 
     private const val DATE = """{"type":"string","description":"Tarih, YYYY-MM-DD. Verilmezse bugün. Gelecek tarih kabul edilmez."}"""
 
@@ -54,6 +56,19 @@ object ToolDefs {
             },"required":["type","minutes"]}""",
         ),
         ToolSpec(
+            LOG_WORKOUT,
+            "Antrenman seti ekleme önerisi oluşturur (kullanıcı onaylayınca her set ayrı satır olarak kaydedilir). Her hareket için ayrı çağır. Planın ve kataloğun İngilizce hareket adlarını tercih et; emin değilsen kullanıcıya sor. Ağırlık söylenmediyse uydurma, sor.",
+            """{"type":"object","properties":{
+              "date":$DATE,
+              "exercise":{"type":"string","description":"Hareket adı; planın ya da kataloğun İngilizce adı (ör. Chest press machine, Shoulder press machine, Bench press). En fazla ${ExerciseCatalog.MAX_NAME_LENGTH} karakter."},
+              "sets":{"type":"integer","minimum":1,"maximum":$MAX_SETS,"description":"Set sayısı."},
+              "reps":{"type":"integer","minimum":1,"maximum":$MAX_REPS,"description":"Set başına tekrar."},
+              "weight_kg":{"type":"number","minimum":0,"maximum":$MAX_KG,"description":"Ağırlık (kg). Kullanıcı söylemediyse çağırma, sor. 0 yalnızca bodyweight=true ile."},
+              "bodyweight":{"type":"boolean","description":"Yalnızca vücut ağırlığıyla yapılan hareketse true (o zaman weight_kg 0 verilir)."},
+              "note":{"type":"string","description":"Kısa not, en fazla $MAX_NOTE karakter."}
+            },"required":["exercise","sets","reps","weight_kg"]}""",
+        ),
+        ToolSpec(
             GET_DAY_SUMMARY, "Bir günün beslenme, su, kilo ve aktivite özetini okur. Veritabanına yazmaz.",
             """{"type":"object","properties":{"date":$DATE}}""",
         ),
@@ -68,6 +83,8 @@ object ToolDefs {
     const val MAX_MINUTES = 1000
     const val MAX_DISTANCE_M = 100_000
     const val MAX_NOTE = 80
+    const val MAX_SETS = 10
+    const val MAX_REPS = 100
 }
 
 /** Dogrulanmis, veritabanina yazilmaya hazir onerinin verisi. */
@@ -85,6 +102,14 @@ sealed interface ActionPayload {
     data class LogActivity(
         override val epochDay: Long, val activity: ActivityType, val minutes: Int, val distanceM: Int?, val note: String,
     ) : ActionPayload { override val type get() = ToolDefs.LOG_ACTIVITY }
+
+    /** Antrenman seti: [sets] adet tek setlik satir olarak yazilir. Ad katalogdaysa kanonik Ingilizce ad. */
+    data class LogWorkout(
+        override val epochDay: Long, val exercise: String, val sets: Int, val reps: Int, val weightKg: Double, val note: String,
+    ) : ActionPayload {
+        override val type get() = ToolDefs.LOG_WORKOUT
+        val inCatalog: Boolean get() = ExerciseCatalog.groupOfName(exercise, emptyList()) != null
+    }
 }
 
 sealed interface Validation {
@@ -134,6 +159,7 @@ object ToolValidator {
                 Validation.Ok(ActionPayload.LogWeight(d, Math.round(kg * 100) / 100.0))
             }
             ToolDefs.LOG_ACTIVITY -> activity(args, d)
+            ToolDefs.LOG_WORKOUT -> workout(args, d)
             else -> Validation.Invalid("Hata: bilinmeyen araç.")
         }
     }
@@ -188,6 +214,27 @@ object ToolValidator {
         return Validation.Ok(ActionPayload.LogActivity(d, type, minutes, dist, note))
     }
 
+    private fun workout(a: JsonNode, d: Long): Validation {
+        val name = TextClean.clean(Js.text(a, "exercise").orEmpty())
+        if (name.isEmpty()) return bad("exercise boş olamaz")
+        if (name.length > ExerciseCatalog.MAX_NAME_LENGTH) return bad("hareket adı en fazla ${ExerciseCatalog.MAX_NAME_LENGTH} karakter olabilir")
+        val sets = int(a.get("sets")) ?: return bad("sets tam sayı olmalı")
+        if (sets < 1 || sets > ToolDefs.MAX_SETS) return bad("set sayısı 1 ile ${ToolDefs.MAX_SETS} arasında olmalı")
+        val reps = int(a.get("reps")) ?: return bad("reps tam sayı olmalı")
+        if (reps < 1 || reps > ToolDefs.MAX_REPS) return bad("tekrar 1 ile ${ToolDefs.MAX_REPS} arasında olmalı")
+        val wn = a.get("weight_kg")
+        if (wn == null || wn.isNull) {
+            return bad("weight_kg verilmedi; kullanıcıya ağırlığı (kg) sor, sessizce 0 yazılmaz (vücut ağırlığı hareketiyse bodyweight=true ve weight_kg=0 ver)")
+        }
+        val kg = num(wn) ?: return bad("weight_kg sayı olmalı; kullanıcıya ağırlığı sor")
+        if (kg < 0.0 || kg > ToolDefs.MAX_KG) return bad("weight_kg 0 ile ${ToolDefs.MAX_KG} arasında olmalı")
+        val bw = a.get("bodyweight")?.let { it.isBoolean && it.asBoolean() || it.isTextual && it.asText().trim().equals("true", true) } == true
+        if (kg == 0.0 && !bw) return bad("0 kg yalnızca vücut ağırlığı hareketi için kabul edilir (bodyweight=true); aksi halde kullanıcıya ağırlığı sor")
+        val note = TextClean.clean(Js.text(a, "note").orEmpty())
+        if (note.length > ToolDefs.MAX_NOTE) return bad("not en fazla ${ToolDefs.MAX_NOTE} karakter olabilir")
+        return Validation.Ok(ActionPayload.LogWorkout(d, ExerciseCatalog.displayName(name), sets, reps, Math.round(kg * 100) / 100.0, note))
+    }
+
     // ---- Kalicilik (pending_actions.payloadJson) ----
 
     fun encode(p: ActionPayload): String {
@@ -199,6 +246,8 @@ object ToolValidator {
             is ActionPayload.LogWeight -> o.put("kg", p.kg)
             is ActionPayload.LogActivity -> o.put("activity", p.activity.name).put("minutes", p.minutes).put("note", p.note)
                 .also { n -> p.distanceM?.let { n.put("distanceM", it) } }
+            is ActionPayload.LogWorkout -> o.put("exercise", p.exercise).put("sets", p.sets).put("reps", p.reps)
+                .put("weightKg", p.weightKg).put("note", p.note)
         }
         return Js.str(o)
     }
@@ -218,6 +267,10 @@ object ToolValidator {
                     d, ActivityType.valueOf(o.get("activity").asText()), o.get("minutes").asInt(),
                     o.get("distanceM")?.takeIf { it.isNumber }?.asInt(), o.get("note")?.asText().orEmpty(),
                 )
+                ToolDefs.LOG_WORKOUT -> ActionPayload.LogWorkout(
+                    d, o.get("exercise").asText(), o.get("sets").asInt(), o.get("reps").asInt(),
+                    o.get("weightKg").asDouble(), o.get("note")?.asText().orEmpty(),
+                )
                 else -> null
             }
         } catch (e: Exception) { null }
@@ -234,6 +287,8 @@ object ToolValidator {
             is ActionPayload.LogWeight -> "Kilo ($day): ${g(p.kg)} kg"
             is ActionPayload.LogActivity -> "${activityLabel(p.activity)} ($day): ${p.minutes} dk" +
                 (p.distanceM?.let { ", $it m" } ?: "") + (if (p.note.isNotEmpty()) ", ${p.note}" else "")
+            is ActionPayload.LogWorkout -> "Antrenman seti ($day): ${p.exercise}, ${p.sets} set × ${p.reps} tekrar" +
+                (if (p.weightKg > 0) " @ ${g(p.weightKg)} kg" else " (vücut ağırlığı)") + (if (p.note.isNotEmpty()) ", ${p.note}" else "")
         }
     }
 
