@@ -14,6 +14,8 @@
         <exclude domain="database" path="gym.db-shm" />
         <exclude domain="database" path="gym.db-journal" />
         <exclude domain="file" path="chat/" />
+        <!-- Vucut fotograflari yalnizca bu telefonda kalir: buluta gitmez. device-transfer'da (kendi yeni telefonu) DAHIL. -->
+        <exclude domain="file" path="body_photos/" />
         <exclude domain="sharedpref" path="assistant_keys.xml" />
         <exclude domain="sharedpref" path="assistant_usage.xml" />
     </cloud-backup>

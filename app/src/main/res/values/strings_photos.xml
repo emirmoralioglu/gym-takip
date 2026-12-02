@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="photos_title">Fotoğraflar</string>
+    <string name="photos_add">Fotoğraf ekle</string>
+    <string name="photos_compare">Karşılaştır</string>
+    <string name="photos_compare_cancel">Vazgeç</string>
+    <string name="photos_compare_hint">Karşılaştırmak için iki fotoğraf seç (%1$d/2).</string>
+    <string name="photos_filter_all">Hepsi</string>
+    <string name="photos_angle_front">Ön</string>
+    <string name="photos_angle_side">Yan</string>
+    <string name="photos_angle_back">Arka</string>
+    <string name="photos_angle_other">Diğer</string>
+    <string name="photos_empty_title">Henüz fotoğraf yok</string>
+    <string name="photos_empty_msg">Fotoğraflar yalnızca bu telefonda, uygulamanın özel klasöründe saklanır; Galeri\'de görünmez, buluta gitmez.</string>
+    <string name="photos_empty_filter">Bu açıda fotoğraf yok.</string>
+    <string name="photos_more">Daha fazla göster (%1$d)</string>
+    <string name="photos_thumb_desc">Vücut fotoğrafı, %1$s, %2$s</string>
+    <string name="photos_form_add_title">Fotoğraf ekle</string>
+    <string name="photos_form_edit_title">Fotoğrafı düzenle</string>
+    <string name="photos_source_camera">Kamera</string>
+    <string name="photos_source_gallery">Galeri</string>
+    <string name="photos_selected">Fotoğraf seçildi</string>
+    <string name="photos_not_selected">Önce kamera ya da galeriden bir fotoğraf seç.</string>
+    <string name="photos_angle_label">Açı</string>
+    <string name="photos_note_field">Not (isteğe bağlı)</string>
+    <string name="photos_note_too_long">Not en fazla %1$d karakter olabilir.</string>
+    <string name="photos_saving">Kaydediliyor…</string>
+    <string name="photos_added">Fotoğraf eklendi</string>
+    <string name="photos_updated">Fotoğraf güncellendi</string>
+    <string name="photos_camera_failed">Kamera açılamadı.</string>
+    <string name="photos_gallery_failed">Galeri açılamadı.</string>
+    <string name="photos_delete_title">Fotoğraf silinsin mi?</string>
+    <string name="photos_delete_text">Bu fotoğraf silinecek. Geri alınamaz.</string>
+    <string name="photos_edit">Düzenle</string>
+    <string name="photos_close">Kapat</string>
+    <string name="photos_missing">Fotoğraf dosyası bulunamadı.</string>
+    <string name="photos_compare_title">Karşılaştırma</string>
+    <string name="photos_different_angles">Farklı açılar</string>
+    <string name="photos_zoom_hint">Yakınlaştırmak için çift dokun ya da iki parmakla aç.</string>
+</resources>

@@ -424,6 +424,89 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun deleteMeasurement(m: com.emir.gym.data.BodyMeasurement) = run("Ölçü silinemedi") { bodyDao.delete(m) }
 
+    // Vucut fotograflari (Faz 16): dosyalar filesDir/body_photos, satirlar body_photos tablosunda.
+    private val photoDao = AppDatabase.get(app).bodyPhotoDao()
+    private val photoStore by lazy { com.emir.gym.photos.BodyPhotoStore(app) }
+    val bodyPhotos: StateFlow<List<com.emir.gym.data.BodyPhoto>> = photoDao.observeAll().hot(emptyList())
+
+    // Acilista sahipsiz dosya supurucusu (son 60 sn icinde yazilanlara dokunmaz).
+    init {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val referenced = photoDao.fileNames().flatMap { listOf(it.fileName, it.thumbName) }.toSet()
+                photoStore.sweep(referenced)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                android.util.Log.w("BodyPhotos", "supurme basarisiz", e)
+            }
+        }
+    }
+
+    /** Once dosyalar yazilir, sonra DB satiri; DB hatasinda dosyalar silinir. [onDone]: ana is parcaciginda, basari. */
+    fun addBodyPhoto(uri: android.net.Uri, angle: String, epochDay: Long, note: String, onDone: (Boolean) -> Unit) {
+        val cleaned = com.emir.gym.photos.BodyPhotoLogic.cleanNote(note)
+        val today = java.time.LocalDate.now().toEpochDay()
+        val bad = when {
+            !com.emir.gym.photos.BodyPhotoLogic.validAngle(angle) -> "Geçersiz açı"
+            com.emir.gym.photos.BodyPhotoLogic.isFuture(epochDay, today) -> "Gelecek tarih seçilemez"
+            cleaned == null -> "Not en fazla ${com.emir.gym.photos.BodyPhotoLogic.MAX_NOTE} karakter olabilir"
+            else -> null
+        }
+        if (bad != null) { error.value = bad; onDone(false); return }
+        viewModelScope.launch {
+            var ok = false
+            try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    val resolver = getApplication<Application>().contentResolver
+                    val stored = photoStore.prepareAndWrite { resolver.openInputStream(uri) }
+                    try {
+                        photoDao.insert(
+                            com.emir.gym.data.BodyPhoto(
+                                epochDay = epochDay, angle = angle, fileName = stored.fileName, thumbName = stored.thumbName,
+                                note = cleaned.orEmpty(), createdAt = System.currentTimeMillis(),
+                            )
+                        )
+                    } catch (e: Exception) {
+                        photoStore.deleteFiles(stored.fileName, stored.thumbName)
+                        throw e
+                    }
+                }
+                ok = true
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: com.emir.gym.assistant.ImageException) { error.value = e.message ?: "Fotoğraf eklenemedi" }
+            catch (e: Exception) { error.value = "Fotoğraf kaydedilemedi: ${e.message ?: "bilinmeyen hata"}" }
+            onDone(ok)
+        }
+    }
+
+    fun updateBodyPhoto(id: Long, angle: String, epochDay: Long, note: String): Boolean {
+        val cleaned = com.emir.gym.photos.BodyPhotoLogic.cleanNote(note)
+        val bad = when {
+            !com.emir.gym.photos.BodyPhotoLogic.validAngle(angle) -> "Geçersiz açı"
+            com.emir.gym.photos.BodyPhotoLogic.isFuture(epochDay, java.time.LocalDate.now().toEpochDay()) -> "Gelecek tarih seçilemez"
+            cleaned == null -> "Not en fazla ${com.emir.gym.photos.BodyPhotoLogic.MAX_NOTE} karakter olabilir"
+            else -> null
+        }
+        if (bad != null) { error.value = bad; return false }
+        run("Fotoğraf güncellenemedi") { photoDao.update(id, epochDay, angle, cleaned.orEmpty()) }
+        return true
+    }
+
+    /** Once DB satiri, sonra dosyalar; dosya silinemezse log + acilis supurucusu temizler. */
+    fun deleteBodyPhoto(p: com.emir.gym.data.BodyPhoto) {
+        viewModelScope.launch {
+            try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    photoDao.delete(p.id)
+                    if (!photoStore.deleteFiles(p.fileName, p.thumbName)) android.util.Log.w("BodyPhotos", "dosyalar silinemedi; sahipsiz olarak taranacak")
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { error.value = "Fotoğraf silinemedi: ${e.message ?: "bilinmeyen hata"}" }
+        }
+    }
+
+    /** Arayuz icin: dosya adi -> dosya (klasor disina cikmaz). */
+    fun bodyPhotoFile(name: String): java.io.File? = photoStore.fileOrNull(name)
+
     private fun report(ok: Boolean, msg: String): Boolean { if (!ok) error.value = msg; return ok }
 
     fun notify(msg: String) { error.value = msg }

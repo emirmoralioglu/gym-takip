@@ -110,6 +110,28 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate6To7KeepsExistingTablesAndBodyPhotosIsWritable() {
+        helper.createDatabase(dbName, 6).apply {
+            execSQL("INSERT INTO workout_entries (id, epochDay, exercise, sets, reps, weightKg, note, muscleGroup) VALUES (1, 20000, 'Bench press', 3, 8, 60.0, 'n', 'GOGUS')")
+            execSQL("INSERT INTO body_weights (epochDay, kg) VALUES (20001, 79.5)")
+            execSQL("INSERT INTO body_measurements (date, waist_cm, neck_cm, hip_cm) VALUES (20002, 85.5, 38.0, NULL)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 7, true, MIGRATION_6_7)
+
+        fun one(sql: String) = db.query(sql).use { c -> c.moveToFirst(); c.getString(0) }
+        assertEquals("1", one("SELECT COUNT(*) FROM workout_entries"))
+        assertEquals("79.5", one("SELECT kg FROM body_weights"))
+        assertEquals("85.5", one("SELECT waist_cm FROM body_measurements"))
+        assertEquals("0", one("SELECT COUNT(*) FROM body_photos"))
+        db.execSQL("INSERT INTO body_photos (epochDay, angle, fileName, thumbName, note, createdAt) VALUES (20003, 'FRONT', 'a.jpg', 'a_t.jpg', '', 1)")
+        db.execSQL("INSERT INTO body_photos (epochDay, angle, fileName, thumbName, note, createdAt) VALUES (20003, 'SIDE', 'b.jpg', 'b_t.jpg', 'not', 2)")
+        assertEquals("2", one("SELECT COUNT(*) FROM body_photos"))
+        assertEquals("2", one("SELECT MAX(id) FROM body_photos"))
+        assertEquals("1", one("SELECT COUNT(*) FROM workout_entries"))
+    }
+
+    @Test
     fun migrateAllTheWayFrom1() {
         helper.createDatabase(dbName, 1).apply {
             execSQL("INSERT INTO workout_entries (id, epochDay, exercise, sets, reps, weightKg, note) VALUES (1, 20000, 'Bench', 3, 10, 62.5, 'x')")

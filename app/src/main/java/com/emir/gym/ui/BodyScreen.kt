@@ -85,6 +85,7 @@ fun BodySection(vm: GymViewModel) {
     FatChart(fatSeries)
     MeasureForm(vm, profile)
     MeasureHistory(vm, measurements)
+    PhotosSection(vm)
 }
 
 @Composable
@@ -289,7 +290,7 @@ private fun MeasureHistory(vm: GymViewModel, measurements: List<BodyMeasurement>
 /** Turkce gorunumlu tarih secici; bugunden sonrasi secilemez. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DatePickerBody(epochDay: Long, todayDay: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
+internal fun DatePickerBody(epochDay: Long, todayDay: Long, onPick: (Long) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val cfg = remember(context) { Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("tr-TR")) } }
     val trContext = remember(context) { context.createConfigurationContext(cfg) }
