@@ -12,6 +12,7 @@ class GymApplication : Application() {
         RestNotifier.ensureChannel(this)
         ReminderNotifier.ensureChannels(this)
         com.emir.gym.workout.WorkoutModeNotifier.ensureChannel(this)
+        com.emir.gym.reminder.WaterTracker.ensureChannel(this)
         // Hatirlatma alarmlari: acilista (ayarlara gore) yeniden kurulur; kapaliysa iptal edilir.
         ReminderScheduler.rescheduleAll(this)
     }

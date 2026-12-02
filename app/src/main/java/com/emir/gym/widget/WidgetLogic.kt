@@ -13,6 +13,8 @@ import com.emir.gym.data.PlanLogic
 import com.emir.gym.data.WaterLog
 import com.emir.gym.data.WaterTarget
 import com.emir.gym.data.WorkoutEntry
+import com.emir.gym.workout.SessionState
+import com.emir.gym.workout.WorkoutModeCore
 import java.time.LocalDate
 
 /** Widget'in gosterdigi bugunun plani. */
@@ -38,6 +40,14 @@ sealed interface WidgetPlan {
     }
 }
 
+/** Widget'taki antrenman dugmesi: gizli / baslat / acik (set bilgisiyle) + bitir. */
+sealed interface WorkoutButton {
+    data object Hidden : WorkoutButton
+    data object Start : WorkoutButton
+    /** [setNumber]/[totalSets] siradaki set; ikisi de null = bilinmiyor; [allDone] hareketler bitti. */
+    data class Active(val setNumber: Int?, val totalSets: Int?, val allDone: Boolean) : WorkoutButton
+}
+
 data class WidgetState(
     val date: LocalDate,
     val weekday: Int,
@@ -49,6 +59,7 @@ data class WidgetState(
     val proteinTargetG: Double?,
     /** Dinlenme sayaci bitis zamani (ms); sayac yoksa ya da bittiyse null. */
     val restEndAtMs: Long?,
+    val workout: WorkoutButton = WorkoutButton.Hidden,
 ) {
     /** Dokununca acilacak gun klasoru (1..7); dinlenme gununde null (ana ekran). */
     val openWeekday: Int? get() = if (plan is WidgetPlan.Rest) null else weekday
@@ -74,6 +85,7 @@ object WidgetLogic {
         goals: NutritionGoals,
         creatine: Boolean,
         restEndAtMs: Long?,
+        session: SessionState? = null,
     ): WidgetState {
         val epoch = today.toEpochDay()
         val dayPlan = PlanLogic.planFor(today, planDays, planExercises)
@@ -104,7 +116,26 @@ object WidgetLogic {
             proteinG = n.proteinG,
             proteinTargetG = n.proteinRange?.start,
             restEndAtMs = restEndAtMs?.takeIf { it > nowMs },
+            workout = workoutButton(
+                plan, session, nowMs, epoch,
+                dayPlan?.exercises?.let { WorkoutModeCore.next(it, entries, session?.epochDay ?: epoch, session?.skipped.orEmpty()) },
+            ),
         )
+    }
+
+    /**
+     * Antrenman dugmesi: aktif oturum varsa 'Active' (hangi gun olursa olsun, bitirilebilsin); yoksa yalniz
+     * bugun hareketli bir AGIRLIK gunuyse 'Start'; yuzme/dinlenme gununde gizli. Suresi dolan oturum aktif sayilmaz.
+     */
+    fun workoutButton(plan: WidgetPlan, session: SessionState?, nowMs: Long, today: Long, next: WorkoutModeCore.Next?): WorkoutButton {
+        if (session != null && session.active && !WorkoutModeCore.shouldAutoEnd(session, nowMs, today)) {
+            return when (next) {
+                is WorkoutModeCore.Next.Pending -> WorkoutButton.Active(next.ready.setNumber, next.ready.totalSets, false)
+                WorkoutModeCore.Next.AllDone -> WorkoutButton.Active(null, null, true)
+                else -> WorkoutButton.Active(null, null, false)
+            }
+        }
+        return if (plan is WidgetPlan.Lift && plan.exerciseCount > 0) WorkoutButton.Start else WorkoutButton.Hidden
     }
 
     /** 0..1 oran; hedef yoksa ya da gecersizse 0. */

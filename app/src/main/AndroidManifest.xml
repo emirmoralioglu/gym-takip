@@ -34,6 +34,8 @@
         <receiver android:name=".reminder.ReminderReceiver" android:exported="false" />
         <receiver android:name=".reminder.WaterActionReceiver" android:exported="false" />
         <receiver android:name=".reminder.WaterUndoReceiver" android:exported="false" />
+        <!-- Kalici su takibi bildirimi dugmeleri (+250 / +500 / geri al). -->
+        <receiver android:name=".reminder.WaterTrackerReceiver" android:exported="false" />
         <!-- Antrenman modu: bildirim eylemleri (set tamam / atla / +30 sn / bitir). -->
         <receiver android:name=".workout.WorkoutActionReceiver" android:exported="false" />
         <receiver android:name=".reminder.ReminderBootReceiver" android:exported="false">

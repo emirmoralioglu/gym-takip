@@ -68,6 +68,7 @@ fun SettingsScreen(vm: GymViewModel, modifier: Modifier = Modifier, onOpenAssist
         SectionHeader(stringResource(R.string.fix_notif_section))
         NotificationSettingsCard()
         WorkoutLockSettingCard(vm)
+        WaterTrackerSettingCard()
         ReminderSettingsSection(vm)
 
         SectionHeader(stringResource(R.string.asst_entry_section))

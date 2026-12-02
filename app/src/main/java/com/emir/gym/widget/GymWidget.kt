@@ -57,6 +57,9 @@ import com.emir.gym.reminder.ReminderNotifier
 import com.emir.gym.reminder.WaterActionReceiver
 import com.emir.gym.reminder.WaterUndo
 import com.emir.gym.rest.PrefsEndStore
+import com.emir.gym.workout.WorkoutActions
+import com.emir.gym.workout.WorkoutModeNotifier
+import com.emir.gym.workout.WorkoutStarter
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -112,7 +115,8 @@ class GymWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 
     override fun onDisabled(context: Context) {
-        WidgetUpdater.cancelAlarm(context)
+        // Kalici su takibi aciksa gece yarisi alarmi ona da lazim.
+        if (!com.emir.gym.reminder.WaterTracker.isEnabled(context)) WidgetUpdater.cancelAlarm(context)
         super.onDisabled(context)
     }
 }
@@ -137,6 +141,7 @@ object WidgetData {
             goals = settings.goals.value,
             creatine = settings.reminders.value.creatine,
             restEndAtMs = PrefsEndStore(ctx).get(),
+            session = com.emir.gym.workout.WorkoutSession(ctx).load(),
         )
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
@@ -181,6 +186,8 @@ object WidgetClicks {
     private val lock = Any()
     const val KEY_ADD = "last"
     const val KEY_UNDO = "last_undo"
+    const val KEY_WORKOUT = "last_workout"
+    const val KEY_WORKOUT_END = "last_workout_end"
 
     fun accept(ctx: Context, nowMs: Long, key: String = KEY_ADD): Boolean = synchronized(lock) {
         val p = ctx.getSharedPreferences("widget_clicks", Context.MODE_PRIVATE)
@@ -192,6 +199,65 @@ object WidgetClicks {
 }
 
 private fun c(color: Color) = ColorProvider(color)
+
+/** '▶ Antrenmani baslat': uygulamayi acmadan oturum + bildirim baslatir (bildirim izni yoksa uygulamayi acar). */
+class StartWorkoutAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val app = context.applicationContext
+        if (!WidgetClicks.accept(app, System.currentTimeMillis(), WidgetClicks.KEY_WORKOUT)) return // hizli cift dokunus
+        when (WorkoutStarter.startFromWidget(app)) {
+            WorkoutStarter.Result.OPEN_APP -> try {
+                // Izin akisi: bugunun gun klasoru acilir (orada 'Antrenmani baslat' izni ister).
+                app.startActivity(
+                    Intent(app, MainActivity::class.java)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                        .putExtra(ReminderNotifier.EXTRA_NAV, "${ReminderNotifier.NAV_DAY_PREFIX}${LocalDate.now().dayOfWeek.value}"),
+                )
+            } catch (e: Exception) {
+                android.util.Log.w("GymWidget", "uygulama acilamadi", e)
+            }
+            WorkoutStarter.Result.ALREADY_ACTIVE, WorkoutStarter.Result.NOT_STARTABLE -> WidgetUpdater.requestUpdate(app) // durum eskiydi
+            WorkoutStarter.Result.STARTED -> Unit
+        }
+    }
+}
+
+/** 'Bitir': mevcut oturum bitirme yolu (dinlenme sayacina dokunmaz). */
+class FinishWorkoutAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        val app = context.applicationContext
+        if (!WidgetClicks.accept(app, System.currentTimeMillis(), WidgetClicks.KEY_WORKOUT_END)) return
+        WorkoutActions.finish(app)
+    }
+}
+
+@Composable
+private fun WorkoutButtonView(ctx: Context, s: WidgetState, wide: Boolean) {
+    val start = s.workout == WorkoutButton.Start
+    // Uzun metin yalniz yeterli genislikte (sol sutun ~150dp); dar yerde kisa metin (kesilmesin).
+    val roomy = wide && LocalSize.current.width >= 300.dp
+    val label = ctx.getString(if (!start) R.string.widget_wk_finish else if (roomy) R.string.widget_wk_start else R.string.widget_wk_start_short)
+    val cd = ctx.getString(if (start) R.string.widget_cd_wk_start else R.string.widget_cd_wk_finish)
+    val action = when {
+        !start -> actionRunCallback<FinishWorkoutAction>()
+        // Bildirim izni yoksa dogrudan uygulamayi ac (arka plandan etkinlik baslatmaya guvenme).
+        !WorkoutModeNotifier.canNotify(ctx) -> actionStartActivity(
+            Intent(ctx, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                .putExtra(ReminderNotifier.EXTRA_NAV, "${ReminderNotifier.NAV_DAY_PREFIX}${s.weekday}"),
+        )
+        else -> actionRunCallback<StartWorkoutAction>()
+    }
+    Box(
+        modifier = GlanceModifier.fillMaxWidth().height(30.dp)
+            .background(ImageProvider(R.drawable.widget_btn_bg))
+            .clickable(action)
+            .semantics { contentDescription = cd },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, style = TextStyle(color = c(LimeInk), fontSize = if (wide) 12.sp else 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+    }
+}
 
 @Composable
 private fun WidgetContent(state: WidgetState?) {
@@ -256,17 +322,25 @@ private fun ColumnScope.PlanBlock(ctx: Context, s: WidgetState, wide: Boolean) {
     Text(header, style = TextStyle(color = c(Ink), fontSize = 14.sp, fontWeight = FontWeight.Bold), maxLines = 1)
     Text(sub, style = TextStyle(color = c(Lime), fontSize = 12.sp, fontWeight = FontWeight.Medium), maxLines = 1)
     val rest = s.restEndAtMs
+    val wk = s.workout
     val tail = when {
         rest != null -> ctx.getString(R.string.widget_rest_timer, DAY_FORMAT.format(Instant.ofEpochMilli(rest).atZone(ZoneId.systemDefault())))
+        wk is WorkoutButton.Active -> when {
+            wk.allDone -> ctx.getString(R.string.widget_wk_active_done)
+            wk.setNumber != null && wk.totalSets != null -> ctx.getString(R.string.widget_wk_active_set, wk.setNumber, wk.totalSets)
+            else -> ctx.getString(R.string.widget_wk_active)
+        }
+        wk == WorkoutButton.Start && !wide -> null // kucukte yer dugmeye
         else -> third
     }
     if (tail != null) {
         val doneAll = (s.plan as? WidgetPlan.Lift)?.allDone == true && rest == null
-        Text(tail, style = TextStyle(color = c(if (doneAll) Lime else Muted), fontSize = 11.sp), maxLines = if (wide) 2 else 1)
+        val lime = doneAll || (wk is WorkoutButton.Active && rest == null)
+        Text(tail, style = TextStyle(color = c(if (lime) Lime else Muted), fontSize = 11.sp), maxLines = if (wide) 2 else 1)
     }
     if (wide) {
         Spacer(GlanceModifier.defaultWeight())
-        ProteinLine(ctx, s)
+        if (wk != WorkoutButton.Hidden) WorkoutButtonView(ctx, s, wide = true) else ProteinLine(ctx, s)
     }
 }
 
@@ -317,7 +391,7 @@ private fun ColumnScope.WaterBlock(ctx: Context, s: WidgetState, wide: Boolean) 
         // Protein, sol sutunda (PlanBlock) gosterilir.
     } else {
         Spacer(GlanceModifier.height(4.dp))
-        ProteinLine(ctx, s)
+        if (s.workout != WorkoutButton.Hidden) WorkoutButtonView(ctx, s, wide = false) else ProteinLine(ctx, s)
     }
 }
 
