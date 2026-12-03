@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sabah brifingi -->
+    <string name="brief_ch_name">Sabah brifingi</string>
+    <string name="brief_ch_desc">Her sabah bugünün planı ve hedeflerinin kısa özeti</string>
+    <string name="brief_switch">Sabah brifingi</string>
+    <string name="brief_note">Her sabah bugünün planı, su ve protein hedefin ve dünün eksikleri</string>
+    <string name="brief_time">Saat</string>
+    <string name="brief_preview">Önizle</string>
+    <string name="brief_preview_title">Bugünün brifingi</string>
+    <string name="brief_preview_note">Bu yalnızca önizlemedir; bildirim gönderilmedi.</string>
+
+    <!-- Günlük kalori ihtiyacı -->
+    <string name="cal_title">Günlük kalori ihtiyacı</string>
+    <string name="cal_activity_label">Aktivite düzeyi</string>
+    <string name="cal_goal_label">Hedef</string>
+    <string name="cal_save">Hedef olarak kaydet</string>
+    <string name="cal_confirm_title">Kalori hedefi</string>
+    <string name="cal_confirm_text">Kalori hedefin %1$d kcal olarak kaydedilir.</string>
+    <string name="cal_saved">Kalori hedefi kaydedildi</string>
+    <string name="cal_note">Tahmindir (Mifflin-St Jeor); tıbbi tavsiye değildir; kilonu 2-3 haftada izleyip ayarla.</string>
+    <string name="cal_missing">Ayarlar &gt; Profil\'de boy, yaş, cinsiyet ve bir kilo ekle. Eksik: %1$s</string>
+    <string name="cal_open_settings">Ayarlar\'a git</string>
+</resources>

@@ -131,6 +131,25 @@ object ReadToolsBody {
         return ReadToolsCore.withNotes(WeeklyReportLogic.summaryText(rep) + "\n" + tips, notes)
     }
 
+    // ---- get_calorie_needs ----
+
+    /** Mifflin-St Jeor tahmini; kayit YAZMAZ. Eksikse hangi bilginin eksik oldugu yazilir; ham boy/yas/cinsiyet donmez. */
+    fun calorieNeeds(d: AssistantData): String {
+        val kg = NutritionLogic.effectiveWeightKg(d.weights, d.goals.bodyWeightKg)
+        return when (val r = com.emir.gym.data.CalorieNeedsLogic.compute(kg, d.profile, d.calorieChoice)) {
+            is com.emir.gym.data.CalorieResult.Missing ->
+                "Günlük kalori ihtiyacı hesaplanamadı. ${com.emir.gym.data.CalorieNeedsLogic.missingText(r.fields)}. Kullanıcı Ayarlar > Profil'den boy, yaş, cinsiyet ve kilo eklemeli; sayı uydurma."
+            is com.emir.gym.data.CalorieResult.Ok -> {
+                val n = r.needs
+                val c = d.calorieChoice
+                "Günlük kalori ihtiyacı (Mifflin-St Jeor tahmini): BMR ${n.bmr} kcal; bakım ~${n.maintenance} kcal (aktivite: ${c.activity.label} ×${c.activity.factor}); " +
+                    "hedef ~${n.target} kcal (${c.goal.label}${if (c.goal.delta != 0) " ${if (c.goal.delta > 0) "+" else ""}${c.goal.delta}" else ""}). " +
+                    "Kayıtlı kalori hedefi: ${d.goals.calories?.let { "$it kcal" } ?: "yok"}.\n" +
+                    "Not: tahmindir; tıbbi tavsiye değildir; kilo 2-3 haftada izlenip ayarlanmalı. Bu araç hiçbir şey kaydetmez; hedef olarak kaydetmek için kullanıcı Beslenme sekmesindeki karttan seçer."
+            }
+        }
+    }
+
     // ---- 9) get_remaining_targets ----
 
     fun remaining(d: AssistantData, date: LocalDate, notes: List<String>): String {

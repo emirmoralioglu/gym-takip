@@ -38,6 +38,7 @@ class AssistantController(
         creatine = { settingsStore.reminders.value.creatine },
         profile = { settingsStore.profile.value },
         reminders = { settingsStore.reminders.value },
+        calorieChoice = { settingsStore.calorieChoice.value },
         persistentTracker = { com.emir.gym.reminder.WaterTracker.isEnabled(app) },
         gateway = RoomWriteGateway(AppDatabase.get(app), settingsStore, app),
         workoutMutator = workoutMutator,

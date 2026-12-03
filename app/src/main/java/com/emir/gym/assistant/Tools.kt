@@ -156,6 +156,11 @@ object ToolDefs {
             "Bir günün kalan protein aralığı, kalori, su hedefi ve o gün planlanan antrenman (yemek önerisi için sayılar). Veritabanına yazmaz.",
             """{"type":"object","properties":{"date":$DATE}}""",
         ),
+        ToolSpec(
+            ReadTools.GET_CALORIE_NEEDS,
+            "Günlük kalori ihtiyacı tahmini (BMR, bakım, hedef; Mifflin-St Jeor; kullanıcının kayıtlı aktivite ve hedef seçimiyle). Boy/yaş/cinsiyet/kilo eksikse hangisinin eksik olduğunu söyler. Veritabanına yazmaz.",
+            """{"type":"object","properties":{}}""",
+        ),
     ) + WriteToolSpecs.specs + RecordToolSpecs.specs).map { it.copy(parametersJson = it.parametersJson.replace(Regex("\\s*\\n\\s*"), "")) }
 
     // Arayuzdeki formlarla ayni sinirlar (ActivitySections ozel sabitleri ve SettingsStore kilo siniri).

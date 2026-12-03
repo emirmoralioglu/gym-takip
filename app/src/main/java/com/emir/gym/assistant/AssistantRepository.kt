@@ -91,6 +91,7 @@ class AssistantRepository(
     private val profile: () -> com.emir.gym.data.BodyProfile = { com.emir.gym.data.BodyProfile() },
     private val reminders: () -> com.emir.gym.data.ReminderSettings = { com.emir.gym.data.ReminderSettings() },
     private val persistentTracker: () -> Boolean = { false },
+    private val calorieChoice: () -> com.emir.gym.data.CalorieChoice = { com.emir.gym.data.CalorieChoice() },
     gateway: WriteGateway = RoomWriteGateway(db),
     /** Antrenman kaydi duzeltme/silme koprusu (ViewModel'in korumali yollari); yoksa antrenman kaydi degistirilemez. */
     workoutMutator: WorkoutMutator? = null,
@@ -124,6 +125,7 @@ class AssistantRepository(
             custom = db.workoutDao().getCustom(),
             reminders = reminders(),
             persistentTracker = persistentTracker(),
+            calorieChoice = calorieChoice(),
         )
     }
 

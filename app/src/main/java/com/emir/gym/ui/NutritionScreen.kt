@@ -118,6 +118,8 @@ fun NutritionScreen(vm: GymViewModel, onOpenSettings: () -> Unit, modifier: Modi
             calorieGoal = goals.calories, waterGoal = waterGoal, onOpenSettings = onOpenSettings,
         )
 
+        CalorieNeedsCard(vm, onOpenSettings)
+
         SectionHeader(
             stringResource(R.string.nutr_meals),
             actionLabel = stringResource(R.string.nutr_add_meal),

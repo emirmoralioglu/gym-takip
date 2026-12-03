@@ -20,6 +20,9 @@ data class ReminderSettings(
     val weeklyMin: Int = 20 * 60,
     val sleepEnabled: Boolean = false,
     val sleepMin: Int = 23 * 60,
+    /** Sabah brifingi (kural tabanli); varsayilan kapali, 08:30. */
+    val briefEnabled: Boolean = false,
+    val briefMin: Int = 8 * 60 + 30,
 )
 
 /** Dogrulama (saf, testli). Hata yoksa null, varsa Turkce mesaj. */
@@ -38,6 +41,7 @@ object ReminderRules {
         s.waterAmountMl !in AMOUNT_MIN..AMOUNT_MAX -> "Miktar $AMOUNT_MIN–$AMOUNT_MAX ml olmalı"
         s.weeklyDay !in 1..7 || !minuteOk(s.weeklyMin) -> "Geçersiz haftalık özet zamanı"
         !minuteOk(s.sleepMin) -> "Geçersiz yatma saati"
+        !minuteOk(s.briefMin) -> "Geçersiz brifing saati"
         else -> null
     }
 }
@@ -192,7 +196,7 @@ object ActionDedup {
     }
 }
 
-enum class ReminderKind { WATER, WEEKLY, SLEEP }
+enum class ReminderKind { WATER, WEEKLY, SLEEP, MORNING_BRIEF }
 
 object ReminderPlan {
     /** [kind] icin sonraki zaman; hatirlatma kapaliysa null (alarm iptal edilir). */
@@ -200,5 +204,6 @@ object ReminderPlan {
         ReminderKind.WATER -> if (s.waterEnabled) ReminderLogic.nextReminder(now, s) else null
         ReminderKind.WEEKLY -> if (s.weeklyEnabled) ReminderLogic.nextWeekly(now, s.weeklyDay, s.weeklyMin) else null
         ReminderKind.SLEEP -> if (s.sleepEnabled) ReminderLogic.nextDaily(now, s.sleepMin) else null
+        ReminderKind.MORNING_BRIEF -> if (s.briefEnabled) ReminderLogic.nextDaily(now, s.briefMin) else null
     }
 }

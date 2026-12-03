@@ -121,6 +121,7 @@ private fun GymApp(vm: GymViewModel) {
         when (nav) {
             ReminderNotifier.NAV_NUTRITION -> { overlay = ""; folder = null; tab = 3 }
             ReminderNotifier.NAV_REPORT -> { overlay = "report"; folder = null }
+            ReminderNotifier.NAV_WORKOUT -> { overlay = ""; folder = null; templates = false; tab = 0 }
             // Widget: bugunun gun klasoru ("day:5"); gecersizse ana ekran.
             else -> nav?.takeIf { it.startsWith(ReminderNotifier.NAV_DAY_PREFIX) }?.let { n ->
                 overlay = ""; tab = 0; templates = false
