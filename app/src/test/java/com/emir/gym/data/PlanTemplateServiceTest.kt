@@ -116,7 +116,8 @@ class PlanTemplateServiceTest {
         val store = FakeStore().apply { gate = CompletableDeferred() }
         val s = svc(store)
         val first = async { s.apply(full) }
-        while (store.transactions == 0) kotlinx.coroutines.yield()
+        var spins = 0
+        while (store.transactions == 0 && spins++ < 1000) kotlinx.coroutines.yield()
         assertTrue(s.busy.value)
         assertEquals(ApplyOutcome.Busy, s.apply(full))
         store.gate!!.complete(Unit)

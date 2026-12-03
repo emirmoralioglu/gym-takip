@@ -132,6 +132,32 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate7To8KeepsExistingTablesAndPlanTemplatesIsWritable() {
+        helper.createDatabase(dbName, 7).apply {
+            execSQL("INSERT INTO workout_entries (id, epochDay, exercise, sets, reps, weightKg, note, muscleGroup) VALUES (1, 20000, 'Bench press', 3, 8, 60.0, 'n', 'GOGUS')")
+            execSQL("INSERT INTO plan_days (weekday, title, type, note) VALUES (1, 'Upper A', 'AGIRLIK', 'n')")
+            execSQL("INSERT INTO plan_exercises (weekday, position, name, muscleGroup, sets, targetReps, restSeconds, note, posture) VALUES (1, 0, 'Squat', 'BACAK', 3, 8, 90, '', 0)")
+            execSQL("INSERT INTO body_weights (epochDay, kg) VALUES (20001, 79.5)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 8, true, MIGRATION_7_8)
+
+        fun one(sql: String) = db.query(sql).use { c -> c.moveToFirst(); c.getString(0) }
+        assertEquals("1", one("SELECT COUNT(*) FROM workout_entries"))
+        assertEquals("Bench press", one("SELECT exercise FROM workout_entries"))
+        assertEquals("1", one("SELECT COUNT(*) FROM plan_days"))
+        assertEquals("Squat", one("SELECT name FROM plan_exercises"))
+        assertEquals("79.5", one("SELECT kg FROM body_weights"))
+        assertEquals("0", one("SELECT COUNT(*) FROM plan_templates"))
+        db.execSQL("INSERT INTO plan_templates (name, createdAt, json) VALUES ('Kış planı', 1700000000000, '{\"v\":1,\"days\":[]}')")
+        db.execSQL("INSERT INTO plan_templates (name, createdAt, json) VALUES ('Yaz', 1700000000001, '{}')")
+        assertEquals("2", one("SELECT COUNT(*) FROM plan_templates"))
+        assertEquals("2", one("SELECT MAX(id) FROM plan_templates"))
+        assertEquals("Kış planı", one("SELECT name FROM plan_templates WHERE id = 1"))
+        assertEquals("1", one("SELECT COUNT(*) FROM workout_entries"))
+    }
+
+    @Test
     fun migrateAllTheWayFrom1() {
         helper.createDatabase(dbName, 1).apply {
             execSQL("INSERT INTO workout_entries (id, epochDay, exercise, sets, reps, weightKg, note) VALUES (1, 20000, 'Bench', 3, 10, 62.5, 'x')")
