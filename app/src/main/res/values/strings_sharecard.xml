@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_app_name">Spor Günlüğü</string>
+    <string name="sc_title">Paylaşılabilir özet kartı</string>
+    <string name="sc_body_toggle">Kilo/ölçüleri ekle</string>
+    <string name="sc_share">Kartı paylaş</string>
+    <string name="sc_empty">Bu haftada kayıt yok; paylaşılacak kart oluşmadı.</string>
+    <string name="sc_share_error">Kart paylaşılamadı.</string>
+    <string name="sc_share_chooser">Özet kartını paylaş</string>
+    <string name="sc_workouts">Antrenman</string>
+    <string name="sc_sets">Set</string>
+    <string name="sc_volume">Hacim (kg)</string>
+    <string name="sc_records">Rekor</string>
+    <string name="sc_water">Su ort. (ml)</string>
+    <string name="sc_kcal">Kalori ort.</string>
+    <string name="sc_protein">Protein ort. (g)</string>
+    <string name="sc_weight">Kilo (kg)</string>
+    <string name="sc_none">-</string>
+</resources>
