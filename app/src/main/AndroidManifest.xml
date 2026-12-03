@@ -9,6 +9,13 @@
     <!-- Sohbet asistani: kullanicinin sectigi saglayiciya HTTPS istegi. Release'te cleartext kapali (varsayilan). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Sesli giris: Android 11+ paket gorunurlugu icin sistemin konusma tanima hizmeti (izin YOK; ses uygulamaya gelmez). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <application
         android:name=".GymApplication"
         android:allowBackup="false"

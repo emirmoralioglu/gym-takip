@@ -150,6 +150,9 @@ fun AssistantSettingsScreen(vm: GymViewModel, onBack: () -> Unit) {
             SectionHeader(stringResource(R.string.asst_sec_auto))
             AutoAddCard(ui, config.autoAdd)
 
+            SectionHeader(stringResource(R.string.voice_sec))
+            VoiceCard(ui, config.voiceAutoSend)
+
             SectionHeader(stringResource(R.string.asst_sec_test))
             TestCard(ui, hasKey)
 
@@ -440,6 +443,29 @@ private fun AutoAddCard(ui: AssistantUiModel, autoAdd: Boolean) {
             onDismiss = { warn = false },
             destructive = true,
         )
+    }
+}
+
+@Composable
+private fun VoiceCard(ui: AssistantUiModel, autoSend: Boolean) {
+    val c = GymTheme.colors
+    AppCard(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = 52.dp).toggleable(autoSend, role = Role.Switch) { ui.ctl.settings.setVoiceAutoSend(it) },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Title(stringResource(R.string.voice_auto_title))
+                Note(stringResource(R.string.voice_auto_note))
+            }
+            Spacer(Modifier.width(12.dp))
+            Switch(
+                checked = autoSend, onCheckedChange = null,
+                colors = SwitchDefaults.colors(checkedTrackColor = c.accentFill, checkedThumbColor = c.onAccentFill),
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Note(stringResource(R.string.voice_privacy_note))
     }
 }
 

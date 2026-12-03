@@ -18,6 +18,8 @@ data class AssistantConfig(
     val autoAdd: Boolean,
     /** Secili saglayici icin gunluk istek sinirlari; null = sinirsiz. */
     val dailyLimit: Int?,
+    /** Sesli giriste tanima sonucu gelince kendiliginden gonder (varsayilan kapali). */
+    val voiceAutoSend: Boolean = ConfigRules.VOICE_AUTO_SEND_DEFAULT,
 )
 
 /** Saf dogrulamalar (testli). */
@@ -25,6 +27,9 @@ object ConfigRules {
     private val MODEL = Regex("^[A-Za-z0-9][A-Za-z0-9._:/@-]{0,99}$")
     /** Saklanabilir ust sinir: en cok ~5000 damga (yaklasik 140 KB) kalici yazilir. */
     const val MAX_DAILY_LIMIT = 5_000
+
+    /** Sesli girisle tanilan metin kendiliginden gonderilmez; yanlis tanima riski. */
+    const val VOICE_AUTO_SEND_DEFAULT = false
 
     /** floor(%99) >= 1 olan en kucuk sinir: 1 girilirse hicbir istek atilamaz. */
     fun minimumUsableLimit(): Int = 2
@@ -79,6 +84,7 @@ class AssistantSettings(context: Context, private val allowLocalCleartext: Boole
             supportsTools = prefs.getBoolean("openai_tools", true),
             autoAdd = prefs.getBoolean("auto_add", false),
             dailyLimit = limitOf(p),
+            voiceAutoSend = prefs.getBoolean("voice_auto_send", ConfigRules.VOICE_AUTO_SEND_DEFAULT),
         )
     }
 
@@ -116,6 +122,7 @@ class AssistantSettings(context: Context, private val allowLocalCleartext: Boole
     fun setSupportsImages(v: Boolean) = commit { putBoolean("openai_images", v) }
     fun setSupportsTools(v: Boolean) = commit { putBoolean("openai_tools", v) }
     fun setAutoAdd(v: Boolean) = commit { putBoolean("auto_add", v) }
+    fun setVoiceAutoSend(v: Boolean) = commit { putBoolean("voice_auto_send", v) }
 
     /** null = sinirsiz. En az [ConfigRules.minimumUsableLimit] (2), en cok MAX; disi gecersiz (false). */
     fun setDailyLimit(p: ProviderId, limit: Int?): Boolean {

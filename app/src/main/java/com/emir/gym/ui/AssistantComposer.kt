@@ -1,6 +1,9 @@
 package com.emir.gym.ui
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.net.Uri
+import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -87,6 +90,12 @@ fun ChatComposer(ui: AssistantUiModel, config: AssistantConfig, configured: Bool
         ui.addImages(l.take(ComposerRules.remainingSlots(ui.attached.size + ui.preparing)))
     }
 
+    // Sesli giris: sistemin konusma tanima arayuzu (uygulama ses kaydetmez, izin istemez). Sonuc yalniz metin alanina EKLENIR.
+    val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val list = if (r.resultCode == Activity.RESULT_OK) r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) else null
+        ui.onVoiceResult(list, config.voiceAutoSend, configured)
+    }
+
     // Onceki oturumdan kalan gecici kamera dosyalari (surec/etkinlik olumu) temizlenir.
     LaunchedEffect(Unit) {
         File(context.cacheDir, "camera").listFiles()?.forEach { if (it.absolutePath != camPath && !ui.isTempInUse(it.path)) it.delete() }
@@ -124,6 +133,28 @@ fun ChatComposer(ui: AssistantUiModel, config: AssistantConfig, configured: Bool
         }
     }
 
+    fun launchVoice() {
+        if (!VoiceInput.canStart(configured, blocked)) {
+            ui.events.tryEmit(UiEvent(context.getString(if (!configured) R.string.asst_need_setup else R.string.asst_wait_sending)))
+            return
+        }
+        try {
+            voice.launch(VoiceInput.buildIntent(context.getString(R.string.voice_prompt)))
+        } catch (e: ActivityNotFoundException) {
+            ui.events.tryEmit(UiEvent(context.getString(R.string.voice_no_service)))
+        } catch (e: Exception) {
+            ui.events.tryEmit(UiEvent(context.getString(R.string.voice_no_service)))
+        }
+    }
+
+    // Yuzen dugmeye uzun basma: tek seferlik tetik tuketilir (yeniden olusturma/geri donuste tekrar baslamaz).
+    LaunchedEffect(ui.voice.pending) {
+        if (ui.voice.pending) {
+            kotlinx.coroutines.yield() // ust ekranin snackbar toplayicisi hazir olsun
+            if (ui.voice.consume()) launchVoice()
+        }
+    }
+
     Column(
         Modifier
             .fillMaxWidth()
@@ -152,6 +183,7 @@ fun ChatComposer(ui: AssistantUiModel, config: AssistantConfig, configured: Bool
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.Bottom) {
                 ChatIconButton(AssistantIcons.Camera, stringResource(R.string.asst_camera), onClick = ::launchCamera, dim = !canAttach)
                 ChatIconButton(AssistantIcons.Photo, stringResource(R.string.asst_gallery), onClick = ::launchGallery, dim = !canAttach)
+                ChatIconButton(AssistantIcons.Mic, stringResource(R.string.voice_mic), onClick = ::launchVoice, dim = !VoiceInput.canStart(configured, blocked))
                 OutlinedTextField(
                     value = ui.draft,
                     onValueChange = { ui.draft = it.take(AssistantEngine.MAX_TEXT) },

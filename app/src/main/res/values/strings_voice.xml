@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_mic">Sesle yaz</string>
+    <string name="voice_prompt">Konuş…</string>
+    <string name="voice_no_service">Bu telefonda sesli giriş servisi bulunamadı</string>
+    <string name="voice_too_long">Konuşulan metin çok uzundu; en fazla %1$d karakter sığar, fazlası kırpıldı. Göndermeden önce kontrol et.</string>
+    <string name="voice_no_room">Mesaj alanı dolu; sesli metin eklenemedi.</string>
+    <string name="voice_fab_long">Sohbeti aç ve sesle yaz</string>
+    <string name="voice_sec">Sesli giriş</string>
+    <string name="voice_auto_title">Sesli girişte otomatik gönder</string>
+    <string name="voice_auto_note">Kapalıyken tanınan metin yalnızca giriş alanına yazılır; okuyup sen gönderirsin.</string>
+    <string name="voice_privacy_note">Ses, telefonun konuşma tanıma servisi tarafından (genelde Google) metne çevrilir; bu uygulama sesi kaydetmez ya da saklamaz. Metin seçtiğin yapay zekâ sağlayıcısına gider.</string>
+</resources>

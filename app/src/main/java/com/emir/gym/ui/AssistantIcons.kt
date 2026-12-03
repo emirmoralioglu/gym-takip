@@ -13,6 +13,7 @@ object AssistantIcons {
     val Chat: ImageVector by lazy { line("chat", "M4,5.5H20V16.5H11L6.5,20.5V16.5H4Z") }
     val Camera: ImageVector by lazy { line("camera", "M4,8H7.5L9,5.5H15L16.5,8H20V19H4ZM12,16.2A3.2,3.2 0 1,0 12,9.8A3.2,3.2 0 1,0 12,16.2Z") }
     val Photo: ImageVector by lazy { line("photo", "M4,5H20V19H4ZM4,16L9,11L13,15L15.5,12.5L20,17M8.5,9.5H8.6") }
+    val Mic: ImageVector by lazy { line("mic", "M9,4.5A3,3 0 0,1 15,4.5V11A3,3 0 0,1 9,11ZM5.5,11A6.5,6.5 0 0,0 18.5,11M12,17.5V21M8.5,21H15.5") }
     val Send: ImageVector by lazy { line("send", "M12,19V5M6,11L12,5L18,11") }
     val Stop: ImageVector by lazy { filled("stop", "M7,7H17V17H7Z") }
     val Back: ImageVector by lazy { line("back", "M19,12H5M11,6L5,12L11,18") }
