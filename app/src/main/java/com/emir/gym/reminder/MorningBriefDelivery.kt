@@ -46,9 +46,14 @@ object MorningBriefDelivery {
      * Gosterir. Doner: gosterildi mi. Izin/kanal kapaliysa gosterilmez ve gun sahiplenilmez (izin gelince ayni gun denenebilir);
      * ayni gune ikinci kez gosterilmez; yazma/gosterim hatasinda gun birakilir.
      */
-    suspend fun deliver(ctx: Context, today: LocalDate, store: TokenStore = PrefsBriefDayStore(ctx)): Boolean {
+    suspend fun deliver(
+        ctx: Context,
+        today: LocalDate,
+        store: TokenStore = PrefsBriefDayStore(ctx),
+        canPost: (Context) -> Boolean = { ReminderNotifier.canNotify(it, ReminderNotifier.CH_BRIEF) },
+    ): Boolean {
         ReminderNotifier.ensureChannels(ctx)
-        if (!ReminderNotifier.canNotify(ctx, ReminderNotifier.CH_BRIEF)) return false
+        if (!canPost(ctx)) return false
         val day = today.toEpochDay()
         if (!MorningBriefLogic.claim(store, day)) return false
         return try {
