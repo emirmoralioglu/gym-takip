@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -47,6 +49,7 @@ fun ExercisePickerDialog(
 ) {
     var adding by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
+    var previewName by remember { mutableStateOf<String?>(null) }
     val customHeader = stringResource(R.string.exercise_custom_section)
     val rows = remember(custom, customHeader, query) {
         val q = ExerciseCatalog.key(query)
@@ -89,11 +92,23 @@ fun ExercisePickerDialog(
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 4.dp),
                         )
-                        is PickerRow.Item -> Text(
-                            row.name,
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.fillMaxWidth().clickable { onPick(row.name, row.group) }.padding(vertical = 12.dp),
-                        )
+                        is PickerRow.Item -> Column {
+                            Row(
+                                Modifier.fillMaxWidth().clickable { onPick(row.name, row.group) }.padding(vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                ExerciseThumb(
+                                    row.name, 44.dp,
+                                    Modifier.clickable { previewName = if (previewName == row.name) null else row.name },
+                                )
+                                Text(
+                                    row.name,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.padding(start = 12.dp),
+                                )
+                            }
+                            if (previewName == row.name) ExerciseLargeImage(row.name, Modifier.padding(bottom = 8.dp))
+                        }
                         PickerRow.AddCustom -> Column {
                             Text(
                                 stringResource(R.string.exercise_add_custom),
@@ -106,6 +121,12 @@ fun ExercisePickerDialog(
                     }
                 }
             }
+            Text(
+                stringResource(R.string.exerciseimg_credit),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
             }
         },
         confirmButton = {},
