@@ -61,8 +61,8 @@ class WriteRecordsDeviceTest {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) // GymViewModel.viewModelScope ile ayni dagitici
         core = SetRowsCore(scope, DaoGateway(), 200)
         val bridge = object : WorkoutMutator {
-            override suspend fun update(entry: WorkoutEntry) = core.updateEntryGuarded(entry)
-            override suspend fun delete(entry: WorkoutEntry) = core.deleteEntryGuarded(entry)
+            override suspend fun update(entry: WorkoutEntry) = core.updateEntryGuarded(entry, core.bridgeJoinTimeoutMs)
+            override suspend fun delete(entry: WorkoutEntry) = core.deleteEntryGuarded(entry, core.bridgeJoinTimeoutMs)
         }
         repo = AssistantRepository(db, { com.emir.gym.data.NutritionGoals() }, workoutMutator = bridge)
         exec = ToolExecutor(repo.actions, repo.writer, { repo.readData() }, { true }, { today }, { 1L }) // otomatik ekle ACIK
@@ -127,7 +127,8 @@ class WriteRecordsDeviceTest {
         val dao = db.workoutDao()
         val a = dao.upsert(WorkoutEntry(0, yesterday, "Chest press machine", 1, 8, 35.0))
         val b = dao.upsert(WorkoutEntry(0, yesterday, "Chest press machine", 1, 8, 40.0))
-        // Bagli bir set satiri ve bekleyen (kaydedilmemis) duzenleme: korumali yol bunu durdurmali
+        // Bagli set satiri + delay icindeki (kaydedilmemis) duzenleme: duzeltmenin ustune yazmamali. (Yazmaya baslamis isin
+        // beklenmesi, yani cancelAndJoin yarisi, burada DEGIL SetRowsGuardedTest'te kanitlanir.)
         val plan = com.emir.gym.data.PlanExercise(id = 7, weekday = 1, position = 0, name = "Chest press machine", muscleGroup = "GOGUS", sets = 2)
         core.rows.value = mapOf(RowKey(7, yesterday, 0) to RowState("35", "8", a), RowKey(7, yesterday, 1) to RowState("40", "8", b))
         core.editRow(RowKey(7, yesterday, 0), plan, "99", "8")

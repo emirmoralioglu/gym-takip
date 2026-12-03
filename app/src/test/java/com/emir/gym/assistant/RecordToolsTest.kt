@@ -33,6 +33,7 @@ private class RecFakeDb : RecordGateway {
     var writes = 0
     var failWrites = false
     var changedCalls = 0
+    var changedAtWrite = -1
 
     init {
         workouts += WorkoutEntry(1, ep("2026-12-02"), "Chest press machine", 1, 8, 35.0)
@@ -58,7 +59,7 @@ private class RecFakeDb : RecordGateway {
         custom = emptyList<CustomExercise>(),
     )
 
-    private fun w() { if (failWrites) throw IllegalStateException("disk"); writes++ }
+    private fun w() { if (failWrites) throw IllegalStateException("disk"); writes++; changedAtWrite = changedCalls }
 
     override suspend fun workout(id: Long) = workouts.firstOrNull { it.id == id }
     override suspend fun meal(id: Long) = meals.firstOrNull { it.id == id }
@@ -693,5 +694,75 @@ class RecordSchemaTest {
         assertTrue(s.contains("en çok 5"))
         assertTrue(s.contains("\"Sildim\"") && s.contains("onaylarsan uygulanır"))
         assertTrue(s.contains("plan satırı") || s.contains("Plan satırı"))
+    }
+}
+
+class RecordCommitSafetyTest {
+    @Test fun weightDateTakenAfterTheProposalIsNeverOverwrittenAtConfirm() {
+        val rig = RecRig()
+        val o = rig.edit("weight", ep("2026-12-01"), """{"date":"2026-11-29"}""")
+        assertFalse(o.text, o.isError) // oneri aninda gun bos
+        rig.db.weights += BodyWeight(ep("2026-11-29"), 79.0) // arada kullanici o gune tarti girdi
+        val r = rig.confirm(o.actionId)
+        assertTrue(r.toString(), r is ConfirmResult.Failed)
+        assertEquals(79.0, rig.db.weights.first { it.epochDay == ep("2026-11-29") }.kg, 0.0)
+        assertEquals(82.5, rig.db.weights.first { it.epochDay == ep("2026-12-01") }.kg, 0.0) // kaynak da silinmedi
+        assertEquals(0, rig.db.writes)
+        assertEquals("PENDING", rig.status(o.actionId))
+    }
+
+    @Test fun measurementDateTakenAfterTheProposalIsNeverOverwrittenAtConfirm() {
+        val rig = RecRig()
+        val o = rig.edit("measurement", ep("2026-12-01"), """{"date":"2026-11-29"}""")
+        assertFalse(o.text, o.isError)
+        rig.db.meas += BodyMeasurement(ep("2026-11-29"), 80.0, 36.0, null)
+        val r = rig.confirm(o.actionId)
+        assertTrue(r.toString(), r is ConfirmResult.Failed)
+        assertEquals(80.0, rig.db.meas.first { it.epochDay == ep("2026-11-29") }.waistCm!!, 0.0)
+        assertEquals(85.0, rig.db.meas.first { it.epochDay == ep("2026-12-01") }.waistCm!!, 0.0)
+        assertEquals(0, rig.db.writes)
+    }
+
+    @Test fun unchangedFieldsKeepTheirFullStoredPrecision() {
+        val rig = RecRig()
+        rig.db.workouts[0] = rig.db.workouts[0].copy(weightKg = 35.123)
+        rig.db.meals[0] = rig.db.meals[0].copy(proteinG = 20.043)
+        rig.db.meas[0] = rig.db.meas[0].copy(waistCm = 85.043)
+        rig.confirm(rig.edit("workout", 1, """{"reps":10}""").actionId)
+        assertEquals(35.123, rig.bridge.updates.single().weightKg, 0.0)
+        rig.confirm(rig.edit("meal", 1, """{"calories_kcal":450}""").actionId)
+        assertEquals(20.043, rig.db.meals[0].proteinG, 0.0)
+        rig.confirm(rig.edit("measurement", ep("2026-12-01"), """{"neck_cm":37}""").actionId)
+        val m = rig.db.meas.first { it.epochDay == ep("2026-12-01") }
+        assertEquals(85.043, m.waistCm!!, 0.0); assertEquals(37.0, m.neckCm!!, 0.0)
+    }
+
+    @Test fun sideEffectsRunAfterTheWriteAndOnlyOnSuccess() {
+        val rig = RecRig()
+        val o = rig.edit("meal", 1, """{"calories_kcal":450}""")
+        assertEquals(0, rig.db.changedCalls)
+        rig.confirm(o.actionId)
+        assertEquals("yazma sirasinda henuz yenilenmemis olmali", 0, rig.db.changedAtWrite)
+        assertEquals(1, rig.db.changedCalls)
+        // basarisiz onay yenileme tetiklemez
+        val rig2 = RecRig()
+        val s = rig2.edit("water", 1, """{"ml":300}""")
+        rig2.db.waters[0] = rig2.db.waters[0].copy(ml = 251)
+        rig2.confirm(s.actionId)
+        assertEquals(0, rig2.db.changedCalls)
+    }
+
+    @Test fun bridgeBusyMessageReachesTheUser() {
+        val rig = RecRig()
+        val busy = object : WorkoutMutator {
+            override suspend fun update(entry: WorkoutEntry) = throw com.emir.gym.ui.SetRowsCore.WorkoutBusyException("Bekleyen düzenleme tamamlanamadı; tekrar dene")
+            override suspend fun delete(entry: WorkoutEntry) = throw com.emir.gym.ui.SetRowsCore.WorkoutBusyException("Bekleyen düzenleme tamamlanamadı; tekrar dene")
+        }
+        val writer = RecordChangeWriter(rig.base, rig.db, busy) { D0 }
+        val o = rig.delete("workout", 1)
+        val r = runBlocking { rig.store.confirmSafely(o.actionId!!, writer) } as ConfirmResult.Failed
+        assertTrue(r.message, r.message.contains("Bekleyen düzenleme tamamlanamadı"))
+        assertEquals("PENDING", rig.status(o.actionId))
+        assertEquals(4, rig.db.workouts.size)
     }
 }

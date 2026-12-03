@@ -30,16 +30,24 @@ fun interface RecordWriter {
 
     /** Yazmadan ONCE cagrilir (ayni islemde); rekor kirilacaksa kisa bilgi metni, yoksa null. */
     suspend fun recordNote(p: ActionPayload): String? = null
+
+    /** Onay islemi COMMIT EDILDIKTEN sonra cagrilir (yan etkiler: widget yenileme). Hata onayi etkilemez. */
+    suspend fun afterCommit(p: ActionPayload) {}
 }
 
 /** Onay: durum gecisi + yazim tek atomik islemde; [edited] verilirse yazilan kayit odur (ActionRef'e islenir). */
 suspend fun ActionStore.confirmRecording(id: Long, writer: RecordWriter, edited: ActionPayload? = null): ConfirmResult {
     var note: String? = null
+    var applied: ActionPayload? = null
     val r = confirm(id) { orig ->
         val p = if (edited != null) { require(orig.type == edited.type) { "tur degisemez" }; edited } else orig
+        applied = p
         note = writer.recordNote(p)
         val ref = writer.write(p)
         if (edited != null) ActionRef.withEdit(ref, p) else ref
+    }
+    if (r is ConfirmResult.Confirmed) applied?.let { p ->
+        try { writer.afterCommit(p) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { /* yan etki en iyi cabadir */ }
     }
     return if (r is ConfirmResult.Confirmed) r.copy(summary = edited?.let { ToolValidator.describe(it) } ?: r.summary, record = note) else r
 }

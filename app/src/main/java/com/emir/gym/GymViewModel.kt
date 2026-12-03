@@ -89,8 +89,8 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
      * bekleyen duzenleme islerinin cancelAndJoin'i, satir baglari, rekor bildirimi). Asistan antrenman kaydina DAO ile dokunmaz.
      */
     private val workoutBridge = object : com.emir.gym.assistant.WorkoutMutator {
-        override suspend fun update(entry: WorkoutEntry) = core.updateEntryGuarded(entry)
-        override suspend fun delete(entry: WorkoutEntry) = core.deleteEntryGuarded(entry)
+        override suspend fun update(entry: WorkoutEntry) = core.updateEntryGuarded(entry, core.bridgeJoinTimeoutMs)
+        override suspend fun delete(entry: WorkoutEntry) = core.deleteEntryGuarded(entry, core.bridgeJoinTimeoutMs)
     }
 
     /** Sohbet ekraninin durumu (taslak, gorseller, olaylar); ekran dondurmede korunur. */

@@ -47,7 +47,7 @@ interface RecordGateway {
     suspend fun saveMeasurement(m: BodyMeasurement)
     suspend fun deleteMeasurement(m: BodyMeasurement)
 
-    /** Kayit degisti: widget / su takibi bildirimi yenilensin. */
+    /** Kayit degisti (onay islemi commit edildikten SONRA): widget yenilenir; WidgetUpdater kalici su takibi bildirimini de tazeler. */
     fun changed()
 }
 
@@ -116,6 +116,13 @@ class RecordChangeWriter(
 
     private fun mutator(): WorkoutMutator = workout ?: throw WriteRejected("Antrenman kaydı bu bağlamda değiştirilemez.")
 
+    /** Kopru "mesgul" derse mesaj kullaniciya kalir (genel 'Kaydedilemedi.' yerine). */
+    private inline fun <T> viaBridge(block: () -> T): T = try { block() } catch (e: com.emir.gym.ui.SetRowsCore.WorkoutBusyException) {
+        throw WriteRejected((e.message ?: "Kayıt şu an değiştirilemiyor") + ".")
+    }
+
+    override suspend fun afterCommit(p: ActionPayload) { if (p is EditRecord || p is DeleteRecord) gw.changed() }
+
     private suspend fun edit(p: EditRecord): String {
         val cur = verified(p.kind, p.recordId, p.signature)
         val chk = when (val c = RecordRules.check(cur.snap, p.changes, today())) {
@@ -131,54 +138,81 @@ class RecordChangeWriter(
             val taken = if (p.kind == RecordKind.WEIGHT) gw.weight(day) != null else gw.measurement(day) != null
             if (taken) throw WriteRejected("O güne kayıtlı bir kayıt var (günde tek kayıt); üzerine yazılmaz.")
         }
+        // YALNIZCA degisen alanlar yazilir; degismeyenler kayittaki TAM degerle kalir (goruntudeki yuvarlanmis metin yazilmaz).
+        fun ch(n: String) = n in chk.changes
         when (p.kind) {
             RecordKind.WORKOUT -> {
                 val old = cur.entity as WorkoutEntry
                 var e = old.copy(
-                    epochDay = day, exercise = s("exercise"), sets = s("sets").toInt(), reps = s("reps").toInt(),
-                    weightKg = s("weight_kg").toDouble(), note = s("note"),
+                    epochDay = if (ch("date")) day else old.epochDay,
+                    exercise = if (ch("exercise")) s("exercise") else old.exercise,
+                    sets = if (ch("sets")) s("sets").toInt() else old.sets,
+                    reps = if (ch("reps")) s("reps").toInt() else old.reps,
+                    weightKg = if (ch("weight_kg")) s("weight_kg").toDouble() else old.weightKg,
+                    note = if (ch("note")) s("note") else old.note,
                 )
-                if ("exercise" in chk.changes) e = e.copy(muscleGroup = ExerciseCatalog.groupOfName(e.exercise, gw.customExercises())?.name.orEmpty())
-                mutator().update(e)
+                if (ch("exercise")) e = e.copy(muscleGroup = ExerciseCatalog.groupOfName(e.exercise, gw.customExercises())?.name.orEmpty())
+                viaBridge { mutator().update(e) }
             }
-            RecordKind.MEAL -> gw.saveMeal(
-                (cur.entity as Meal).copy(
-                    epochDay = day, mealType = MealType.entries.first { RecSnaps.mealKey(it) == s("meal_type") }, description = s("description"),
-                    proteinG = s("protein_g").toDouble(), calories = s("calories_kcal").toInt(),
-                    carbsG = s("carbs_g").toDoubleOrNull(), fatG = s("fat_g").toDoubleOrNull(),
+            RecordKind.MEAL -> {
+                val old = cur.entity as Meal
+                gw.saveMeal(
+                    old.copy(
+                        epochDay = if (ch("date")) day else old.epochDay,
+                        mealType = if (ch("meal_type")) MealType.entries.first { RecSnaps.mealKey(it) == s("meal_type") } else old.mealType,
+                        description = if (ch("description")) s("description") else old.description,
+                        proteinG = if (ch("protein_g")) s("protein_g").toDouble() else old.proteinG,
+                        calories = if (ch("calories_kcal")) s("calories_kcal").toInt() else old.calories,
+                        carbsG = if (ch("carbs_g")) s("carbs_g").toDouble() else old.carbsG,
+                        fatG = if (ch("fat_g")) s("fat_g").toDouble() else old.fatG,
+                    )
                 )
-            )
-            RecordKind.WATER -> gw.saveWater((cur.entity as WaterLog).copy(epochDay = day, ml = s("ml").toInt()))
-            RecordKind.ACTIVITY -> gw.saveActivity(
-                (cur.entity as ActivityLog).copy(
-                    epochDay = day, type = ActivityType.valueOf(s("type")), minutes = s("minutes").toInt(),
-                    distanceM = s("distance_m").toIntOrNull(), note = s("note"),
+            }
+            RecordKind.WATER -> {
+                val old = cur.entity as WaterLog
+                gw.saveWater(old.copy(epochDay = if (ch("date")) day else old.epochDay, ml = if (ch("ml")) s("ml").toInt() else old.ml))
+            }
+            RecordKind.ACTIVITY -> {
+                val old = cur.entity as ActivityLog
+                gw.saveActivity(
+                    old.copy(
+                        epochDay = if (ch("date")) day else old.epochDay,
+                        minutes = if (ch("minutes")) s("minutes").toInt() else old.minutes,
+                        distanceM = if (ch("distance_m")) s("distance_m").toInt() else old.distanceM,
+                        note = if (ch("note")) s("note") else old.note,
+                    )
                 )
-            )
+            }
             RecordKind.WEIGHT -> {
-                if (moved) gw.deleteWeight(cur.entity as BodyWeight)
-                gw.saveWeight(BodyWeight(day, s("kg").toDouble()))
+                val old = cur.entity as BodyWeight
+                if (moved) gw.deleteWeight(old)
+                gw.saveWeight(BodyWeight(day, if (ch("kg")) s("kg").toDouble() else old.kg))
             }
             RecordKind.MEASUREMENT -> {
-                if (moved) gw.deleteMeasurement(cur.entity as BodyMeasurement)
-                gw.saveMeasurement(BodyMeasurement(day, s("waist_cm").toDoubleOrNull(), s("neck_cm").toDoubleOrNull(), s("hip_cm").toDoubleOrNull()))
+                val old = cur.entity as BodyMeasurement
+                if (moved) gw.deleteMeasurement(old)
+                gw.saveMeasurement(
+                    BodyMeasurement(
+                        day, if (ch("waist_cm")) s("waist_cm").toDouble() else old.waistCm,
+                        if (ch("neck_cm")) s("neck_cm").toDouble() else old.neckCm,
+                        if (ch("hip_cm")) s("hip_cm").toDouble() else old.hipCm,
+                    )
+                )
             }
         }
-        gw.changed()
         return "edit:${p.kind.key}:${p.recordId}"
     }
 
     private suspend fun delete(p: DeleteRecord): String {
         val cur = verified(p.kind, p.recordId, p.signature)
         when (p.kind) {
-            RecordKind.WORKOUT -> mutator().delete(cur.entity as WorkoutEntry)
+            RecordKind.WORKOUT -> viaBridge { mutator().delete(cur.entity as WorkoutEntry) }
             RecordKind.MEAL -> gw.deleteMeal(cur.entity as Meal)
             RecordKind.WATER -> gw.deleteWater(cur.entity as WaterLog)
             RecordKind.ACTIVITY -> gw.deleteActivity(cur.entity as ActivityLog)
             RecordKind.WEIGHT -> gw.deleteWeight(cur.entity as BodyWeight)
             RecordKind.MEASUREMENT -> gw.deleteMeasurement(cur.entity as BodyMeasurement)
         }
-        gw.changed()
         return "delete:${p.kind.key}:${p.recordId}"
     }
 }

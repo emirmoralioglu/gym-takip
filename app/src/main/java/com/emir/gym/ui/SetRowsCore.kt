@@ -123,23 +123,39 @@ class SetRowsCore(
         return withContext(ci) { block() }
     }
 
-    /** Bekleyen duzenleme islerini durdurur ve bitmelerini bekler (sinirli: Room islemi icindeysek kilitlenmesin). */
-    private suspend fun stopJobs(jobs: List<Job>) {
-        for (j in jobs) {
+    /** Satir kaydi baska bir islemle mesgul (bekleyen duzenleme bitmedi / kayit silinmekte): kullaniciya gosterilecek kisa mesaj. */
+    class WorkoutBusyException(message: String) : IllegalStateException(message)
+
+    /** [rowKeys] satirlarinin bekleyen duzenleme islerini editJobs'tan alir. */
+    private fun takePending(id: Long): Map<RowKey, Job> =
+        rows.value.filterValues { it.entryId == id }.keys.mapNotNull { k -> editJobs.remove(k)?.let { k to it } }.toMap()
+
+    /**
+     * Bekleyen duzenleme islerini durdurur ve bitmelerini bekler. [timeoutMs] null: SINIRSIZ bekler (cancelAndJoin; Gecmis ekrani
+     * yolu). Sinirliysa (asistan koprusu: Room islemi icinde kilitlenmesin) sure asilinca isler editJobs'a GERI konur (izlenmeye
+     * devam eder, sonraki denemede yine beklenir) ve [WorkoutBusyException] atilir.
+     */
+    private suspend fun stopJobs(jobs: Map<RowKey, Job>, timeoutMs: Long?) {
+        for ((_, j) in jobs) {
             j.cancel()
-            if (withTimeoutOrNull(JOIN_TIMEOUT_MS) { j.join() } == null) throw IllegalStateException("Bekleyen düzenleme tamamlanamadı; tekrar dene")
+            val done = if (timeoutMs == null) { j.join(); true } else withTimeoutOrNull(timeoutMs) { j.join(); true } == true
+            if (!done) {
+                jobs.forEach { (k, jj) -> if (!jj.isCompleted) editJobs.putIfAbsent(k, jj) }
+                throw WorkoutBusyException("Bekleyen düzenleme tamamlanamadı; tekrar dene")
+            }
         }
     }
 
     /**
      * Korumali silme (Gecmis ekrani VE asistan ortak yolu): kimlik deletedIds'e girer, bagli satirlarin bekleyen duzenlemeleri
-     * bitirilir (cancelAndJoin), sonra silinir; satir baglantisi kopar. Hatada deletedIds geri alinir ve hata yeniden atilir.
+     * bitirilir (cancelAndJoin; yazmaya baslamis bir duzenleme bitmeden silinmez, yoksa silinen kaydi geri yazar), sonra silinir;
+     * satir baglantisi kopar. Hatada deletedIds geri alinir ve hata yeniden atilir. [joinTimeoutMs]: bkz. [stopJobs].
      */
-    suspend fun deleteEntryGuarded(entry: WorkoutEntry) = onScope {
+    suspend fun deleteEntryGuarded(entry: WorkoutEntry, joinTimeoutMs: Long? = null) = onScope {
         deletedIds += entry.id
-        val pending = rows.value.filterValues { it.entryId == entry.id }.keys.mapNotNull { editJobs.remove(it) }
+        val pending = takePending(entry.id)
         try {
-            stopJobs(pending)
+            stopJobs(pending, joinTimeoutMs)
             gw.deleteEntry(entry)
         } catch (e: Exception) {
             deletedIds -= entry.id
@@ -153,12 +169,14 @@ class SetRowsCore(
      * bitirilir (eski metin yeni degerin ustune yazilmasin), sonra yazilir (rekor bildirimi gateway'de). Satirlar akis
      * guncellenince reconcile ile (isBoundTo) yeniden kurulur.
      */
-    suspend fun updateEntryGuarded(entry: WorkoutEntry) = onScope {
-        if (entry.id in deletedIds) throw IllegalStateException("Kayıt silinmekte; güncellenmedi")
-        val pending = rows.value.filterValues { it.entryId == entry.id }.keys.mapNotNull { editJobs.remove(it) }
-        stopJobs(pending)
+    suspend fun updateEntryGuarded(entry: WorkoutEntry, joinTimeoutMs: Long? = null) = onScope {
+        if (entry.id in deletedIds) throw WorkoutBusyException("Kayıt silinmekte; güncellenmedi")
+        stopJobs(takePending(entry.id), joinTimeoutMs)
         gw.writeEdited(entry, entry.id)
     }
+
+    /** Asistan koprusunun bekleme siniri (Room islemi icinde); Gecmis ekrani yolu sinirsizdir. */
+    val bridgeJoinTimeoutMs: Long get() = JOIN_TIMEOUT_MS
 
     /** Satiri kaldirir, sonraki satirlari kaydirir; bekleyen duzenleme anahtarlari da ayni kaydirmayi alir. */
     internal fun dropRow(key: RowKey) {
