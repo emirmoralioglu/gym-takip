@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="exerciseimg_credit">Hareket resimleri: free-exercise-db (Unlicense)</string>
+    <string name="exerciseimg_none">Resim yok</string>
+    <string name="exerciseimg_show">Resmi göster</string>
+</resources>
