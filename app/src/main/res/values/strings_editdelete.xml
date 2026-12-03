@@ -11,4 +11,5 @@
     <string name="asst_ed_badge_deleted">Silindi</string>
     <string name="asst_ed_edited_toast">Düzeltildi: %1$s</string>
     <string name="asst_ed_deleted_toast">Silindi: %1$s</string>
+    <string name="asst_ed_failed_toast">Uygulanamadı: %1$s</string>
 </resources>

@@ -263,7 +263,7 @@ class AssistantUiModel(
             is ConfirmResult.AlreadyConfirmed -> say(str(R.string.asst_already_confirmed))
             is ConfirmResult.AlreadyRejected -> say(str(R.string.asst_already_rejected))
             ConfirmResult.NotFound -> say(str(R.string.asst_action_missing))
-            is ConfirmResult.Failed -> say(str(R.string.asst_confirm_failed, r.message))
+            is ConfirmResult.Failed -> say(str(if (payload != null && ActionTargets.isChange(payload)) R.string.asst_ed_failed_toast else R.string.asst_confirm_failed, r.message))
         }
     }
 
