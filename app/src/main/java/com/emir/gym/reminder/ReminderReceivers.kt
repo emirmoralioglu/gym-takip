@@ -62,6 +62,7 @@ class ReminderReceiver : BroadcastReceiver() {
                 }
                 ReminderKind.WEEKLY -> s.weeklyEnabled && ReminderNotifier.postWeekly(ctx)
                 ReminderKind.SLEEP -> s.sleepEnabled && ReminderNotifier.postSleep(ctx)
+                ReminderKind.MORNING_BRIEF -> s.briefEnabled && MorningBriefDelivery.deliver(ctx, now.toLocalDate())
             }
         }
     }

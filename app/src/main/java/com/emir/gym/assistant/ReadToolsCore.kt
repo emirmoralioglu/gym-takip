@@ -170,10 +170,12 @@ object ReadTools {
     const val SUGGEST_WEIGHT = "suggest_weight"
     const val GET_REMAINING_TARGETS = "get_remaining_targets"
     const val FIND_RECORDS = "find_records"
+    const val GET_CALORIE_NEEDS = "get_calorie_needs"
 
     val NAMES = setOf(
         GET_WORKOUT_HISTORY, GET_EXERCISE_PROGRESS, GET_RECORDS, GET_NUTRITION_RANGE, GET_BODY_TREND,
         GET_WEEKLY_REPORT, GET_MUSCLE_DISTRIBUTION, SUGGEST_WEIGHT, GET_REMAINING_TARGETS, FIND_RECORDS,
+        GET_CALORIE_NEEDS,
     )
 
     const val HISTORY_DEFAULT_DAYS = 14
@@ -279,6 +281,7 @@ object ReadTools {
                 ReadResult(ReadToolsBody.remaining(d, day, notes))
             }
             FIND_RECORDS -> FindRecords.run(a, today, d)
+            GET_CALORIE_NEEDS -> ReadResult(ReadToolsBody.calorieNeeds(d))
             else -> err("bilinmeyen araç")
         }
     }

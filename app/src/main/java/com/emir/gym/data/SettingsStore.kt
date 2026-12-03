@@ -96,6 +96,8 @@ class SettingsStore(context: Context) {
             weeklyMin = prefs.getInt(R_WEEK_MIN, d.weeklyMin),
             sleepEnabled = prefs.getBoolean(R_SLEEP_ON, d.sleepEnabled),
             sleepMin = prefs.getInt(R_SLEEP_MIN, d.sleepMin),
+            briefEnabled = prefs.getBoolean(R_BRIEF_ON, d.briefEnabled),
+            briefMin = prefs.getInt(R_BRIEF_MIN, d.briefMin),
         )
         // Bozuk kayit varsayilana doner (alarm zincirini bozmasin).
         return if (ReminderRules.validate(r) == null) r else d
@@ -110,12 +112,32 @@ class SettingsStore(context: Context) {
             .putBoolean(R_WATER_AUTO, r.waterAuto)
             .putBoolean(R_WEEK_ON, r.weeklyEnabled).putInt(R_WEEK_DAY, r.weeklyDay).putInt(R_WEEK_MIN, r.weeklyMin)
             .putBoolean(R_SLEEP_ON, r.sleepEnabled).putInt(R_SLEEP_MIN, r.sleepMin)
+            .putBoolean(R_BRIEF_ON, r.briefEnabled).putInt(R_BRIEF_MIN, r.briefMin)
             .commit()
         _reminders.value = readReminders()
         return true
     }
 
+    // ---- Gunluk kalori ihtiyaci secimi (aktivite duzeyi + hedef) ----
+
+    private val _calorieChoice = MutableStateFlow(readCalorieChoice())
+    val calorieChoice: StateFlow<CalorieChoice> = _calorieChoice
+
+    private fun readCalorieChoice() = CalorieChoice(
+        activity = prefs.getString(K_CAL_ACTIVITY, null)?.let { s -> ActivityLevel.entries.firstOrNull { it.name == s } } ?: ActivityLevel.MODERATE,
+        goal = prefs.getString(K_CAL_MODE, null)?.let { s -> CalorieGoalMode.entries.firstOrNull { it.name == s } } ?: CalorieGoalMode.MAINTAIN,
+    )
+
+    fun setCalorieChoice(c: CalorieChoice) {
+        prefs.edit().putString(K_CAL_ACTIVITY, c.activity.name).putString(K_CAL_MODE, c.goal.name).apply()
+        _calorieChoice.value = readCalorieChoice()
+    }
+
     private companion object {
+        const val R_BRIEF_ON = "rem_brief_on"
+        const val R_BRIEF_MIN = "rem_brief_min"
+        const val K_CAL_ACTIVITY = "cal_need_activity"
+        const val K_CAL_MODE = "cal_need_goal_mode"
         const val R_WATER_ON = "rem_water_on"
         const val R_WATER_START = "rem_water_start"
         const val R_WATER_END = "rem_water_end"

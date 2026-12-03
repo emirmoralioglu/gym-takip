@@ -56,6 +56,7 @@ fun ReminderSettingsSection(vm: GymViewModel) {
             SecondaryButton(stringResource(R.string.rem_notif_allow), onClick = access.enableAction, modifier = Modifier.fillMaxWidth())
         }
     }
+    MorningBriefCard(vm, s, ::toggle)
     WaterReminderCard(vm, s, goals.waterMl, activities, ::toggle)
     WeeklyReminderCard(s, ::toggle, vm)
     SleepReminderCard(s, ::toggle, vm)
@@ -63,7 +64,7 @@ fun ReminderSettingsSection(vm: GymViewModel) {
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Switch(checked = checked, onCheckedChange = onChange)
@@ -73,7 +74,7 @@ private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
 /** Saat dugmesi: dokununca TimeInput diyalogu. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TimeButton(label: String, minute: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun TimeButton(label: String, minute: Int, onPick: (Int) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
     SecondaryButton("$label  ${hhmm(minute)}", onClick = { open = true }, modifier = modifier)
     if (open) {

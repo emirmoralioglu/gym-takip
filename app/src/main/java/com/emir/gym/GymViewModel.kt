@@ -414,6 +414,9 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
         return true
     }
 
+    val calorieChoice: StateFlow<com.emir.gym.data.CalorieChoice> = settingsStore.calorieChoice
+    fun setCalorieChoice(c: com.emir.gym.data.CalorieChoice) = settingsStore.setCalorieChoice(c)
+
     fun setProfile(p: com.emir.gym.data.BodyProfile) = report(settingsStore.setProfile(p), "Geçersiz profil")
     fun saveMeasurement(m: com.emir.gym.data.BodyMeasurement) {
         if (!com.emir.gym.data.BodyLogic.validMeasurement(m)) { error.value = "Geçersiz ölçü"; return }

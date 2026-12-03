@@ -20,11 +20,15 @@ object ReminderNotifier {
     const val ID_WATER = 4301
     const val ID_WEEKLY = 4302
     const val ID_SLEEP = 4303
+    const val CH_BRIEF = "morning_brief"
+    const val ID_BRIEF = 4304
 
     /** MainActivity'ye giden hedef: "nutrition" ya da "report". */
     const val EXTRA_NAV = "nav"
     const val NAV_NUTRITION = "nutrition"
     const val NAV_REPORT = "report"
+    /** Sabah brifingi: Antrenman sekmesi. */
+    const val NAV_WORKOUT = "workout"
     /** Widget: "day:<hafta gunu 1..7>" gun klasorunu acar. */
     const val NAV_DAY_PREFIX = "day:"
 
@@ -34,6 +38,7 @@ object ReminderNotifier {
         ReminderKind.WATER -> CH_WATER
         ReminderKind.WEEKLY -> CH_WEEKLY
         ReminderKind.SLEEP -> CH_SLEEP
+        ReminderKind.MORNING_BRIEF -> CH_BRIEF
     }
 
     fun ensureChannels(ctx: Context) {
@@ -50,6 +55,17 @@ object ReminderNotifier {
         make(CH_WATER, R.string.rem_ch_water_name, R.string.rem_ch_water_desc)
         make(CH_WEEKLY, R.string.rem_ch_weekly_name, R.string.rem_ch_weekly_desc)
         make(CH_SLEEP, R.string.rem_ch_sleep_name, R.string.rem_ch_sleep_desc)
+        // Sabah brifingi: sessiz/hafif (ses ve titresim yok), kilit ekraninda ozel.
+        if (nm.getNotificationChannel(CH_BRIEF) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(CH_BRIEF, ctx.getString(R.string.brief_ch_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = ctx.getString(R.string.brief_ch_desc)
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                    setSound(null, null)
+                    enableVibration(false)
+                }
+            )
+        }
     }
 
     /** Uygulama bildirimi acik ve [channel] engellenmemis mi. */
@@ -136,6 +152,28 @@ object ReminderNotifier {
         val n = base(ctx, CH_SLEEP, ctx.getString(R.string.rem_sleep_title), ctx.getString(R.string.rem_sleep_text))
             .setContentIntent(open(ctx, 6202, "")).build()
         return show(ctx, ID_SLEEP, n, CH_SLEEP)
+    }
+
+    /**
+     * Sabah brifingi: kisa baslik + BigText satirlari; kilit ekraninda jenerik surum; dokununca Antrenman sekmesi.
+     * Doner: gosterildi mi (izin/kanal kapaliysa false).
+     */
+    fun postBrief(ctx: Context, content: BriefContent): Boolean {
+        val public = NotificationCompat.Builder(ctx, CH_BRIEF).setSmallIcon(R.drawable.ic_stat_rest).setContentTitle(content.publicTitle).build()
+        val n = NotificationCompat.Builder(ctx, CH_BRIEF)
+            .setSmallIcon(R.drawable.ic_stat_rest)
+            .setContentTitle(content.title)
+            .setContentText(content.lines.firstOrNull().orEmpty())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(content.body))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setPublicVersion(public)
+            .setSilent(true)
+            .setAutoCancel(true)
+            .setContentIntent(open(ctx, 6203, NAV_WORKOUT))
+            .build()
+        return show(ctx, ID_BRIEF, n, CH_BRIEF)
     }
 
     const val SECOND_AMOUNT = 500

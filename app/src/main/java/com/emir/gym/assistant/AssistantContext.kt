@@ -34,6 +34,8 @@ data class AssistantData(
     /** Yazma araclari (update_settings) icin mevcut hatirlatma ayarlari ve kalici su takibi durumu (eski -> yeni gosterimi). */
     val reminders: com.emir.gym.data.ReminderSettings = com.emir.gym.data.ReminderSettings(),
     val persistentTracker: Boolean = false,
+    /** get_calorie_needs: kullanicinin aktivite/hedef secimi (varsayilan Orta + Koru). */
+    val calorieChoice: com.emir.gym.data.CalorieChoice = com.emir.gym.data.CalorieChoice(),
 )
 
 /** Degisken baglam ve okuma araclari. Saf: mevcut mantiktan (NutritionLogic, PlanLogic) beslenir. */
