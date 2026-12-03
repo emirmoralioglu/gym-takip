@@ -518,6 +518,92 @@ class GymViewModel(app: Application) : AndroidViewModel(app) {
     /** Calisan ya da duraklatilmis sayaca saniye ekler. */
     fun addRest(seconds: Int) = rest.add(seconds)
 
+    // --- Plan sablonlari (Faz 22) ---
+    private val templateService = com.emir.gym.data.PlanTemplateService(
+        store = com.emir.gym.data.RoomPlanTemplateStore(AppDatabase.get(app)),
+        sessionActive = { com.emir.gym.workout.WorkoutSession(app).load().active },
+    )
+    /** null = henuz yuklenmedi. */
+    val planTemplates: StateFlow<List<com.emir.gym.data.PlanTemplate>?> =
+        AppDatabase.get(app).planTemplateDao().observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val templateBusy: StateFlow<Boolean> = templateService.busy
+
+    private fun nameErrorText(e: com.emir.gym.data.TemplateNameError): String {
+        val a = getApplication<Application>()
+        return when (e) {
+            com.emir.gym.data.TemplateNameError.EMPTY -> a.getString(R.string.tpl_err_name_empty)
+            com.emir.gym.data.TemplateNameError.TOO_LONG -> a.getString(R.string.tpl_err_name_long, com.emir.gym.data.PlanTemplateLogic.MAX_NAME)
+            com.emir.gym.data.TemplateNameError.RESERVED -> a.getString(R.string.tpl_err_name_reserved)
+            com.emir.gym.data.TemplateNameError.TAKEN -> a.getString(R.string.tpl_err_name_taken)
+        }
+    }
+
+    /** Sablonu uygular; sonuc snackbar ile bildirilir. [onDone] ana is parcacliginda, basariyla bittiyse true. */
+    fun applyTemplate(data: com.emir.gym.data.TemplateData, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val a = getApplication<Application>()
+            val out = templateService.apply(data)
+            when (out) {
+                is com.emir.gym.data.ApplyOutcome.Applied -> {
+                    com.emir.gym.widget.WidgetUpdater.requestUpdate(a)
+                    notify(a.getString(R.string.tpl_applied, out.backupName))
+                }
+                com.emir.gym.data.ApplyOutcome.SessionActive -> notify(a.getString(R.string.tpl_session_active))
+                com.emir.gym.data.ApplyOutcome.Busy -> notify(a.getString(R.string.tpl_err_busy))
+                com.emir.gym.data.ApplyOutcome.LimitReached ->
+                    notify(a.getString(R.string.tpl_err_limit, com.emir.gym.data.PlanTemplateLogic.MAX_USER_TEMPLATES))
+                is com.emir.gym.data.ApplyOutcome.Invalid -> notify(a.getString(R.string.tpl_err_invalid, out.reason))
+                is com.emir.gym.data.ApplyOutcome.Failed -> notify(a.getString(R.string.tpl_err_failed, out.reason))
+            }
+            onDone(out is com.emir.gym.data.ApplyOutcome.Applied)
+        }
+    }
+
+    /** Mevcut plani kullanici sablonu olarak kaydeder. [onDone]: basariliysa true. */
+    fun saveCurrentPlanAsTemplate(name: String, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val a = getApplication<Application>()
+            val out = templateService.saveCurrent(name)
+            when (out) {
+                is com.emir.gym.data.SaveOutcome.Saved -> notify(a.getString(R.string.tpl_saved))
+                is com.emir.gym.data.SaveOutcome.NameInvalid -> notify(nameErrorText(out.error))
+                com.emir.gym.data.SaveOutcome.LimitReached ->
+                    notify(a.getString(R.string.tpl_err_limit, com.emir.gym.data.PlanTemplateLogic.MAX_USER_TEMPLATES))
+                com.emir.gym.data.SaveOutcome.Busy -> notify(a.getString(R.string.tpl_err_busy))
+                is com.emir.gym.data.SaveOutcome.Failed -> notify(a.getString(R.string.tpl_err_failed_plain, out.reason))
+            }
+            onDone(out is com.emir.gym.data.SaveOutcome.Saved)
+        }
+    }
+
+    fun renameTemplate(id: Long, name: String, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val a = getApplication<Application>()
+            val out = templateService.rename(id, name)
+            when (out) {
+                com.emir.gym.data.EditOutcome.Done -> notify(a.getString(R.string.tpl_renamed))
+                is com.emir.gym.data.EditOutcome.NameInvalid -> notify(nameErrorText(out.error))
+                com.emir.gym.data.EditOutcome.NotFound -> notify(a.getString(R.string.tpl_err_not_found))
+                com.emir.gym.data.EditOutcome.Busy -> notify(a.getString(R.string.tpl_err_busy))
+                is com.emir.gym.data.EditOutcome.Failed -> notify(a.getString(R.string.tpl_err_failed_plain, out.reason))
+            }
+            onDone(out is com.emir.gym.data.EditOutcome.Done)
+        }
+    }
+
+    fun deleteTemplate(id: Long) {
+        viewModelScope.launch {
+            val a = getApplication<Application>()
+            when (val out = templateService.delete(id)) {
+                com.emir.gym.data.EditOutcome.Done -> notify(a.getString(R.string.tpl_deleted))
+                com.emir.gym.data.EditOutcome.NotFound -> notify(a.getString(R.string.tpl_err_not_found))
+                com.emir.gym.data.EditOutcome.Busy -> notify(a.getString(R.string.tpl_err_busy))
+                is com.emir.gym.data.EditOutcome.Failed -> notify(a.getString(R.string.tpl_err_failed_plain, out.reason))
+                else -> Unit
+            }
+        }
+    }
+
     private fun run(msg: String, block: suspend () -> Unit) {
         viewModelScope.launch {
             try { block() } catch (e: Exception) { error.value = "$msg: ${e.message ?: "bilinmeyen hata"}" }

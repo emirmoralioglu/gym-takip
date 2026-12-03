@@ -162,3 +162,15 @@ val MIGRATION_6_7 = object : Migration(6, 7) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_body_photos_epochDay` ON `body_photos` (`epochDay`)")
     }
 }
+
+/**
+ * v7 -> v8: plan sablonlari tablosu. Yalnizca CREATE TABLE; mevcut tablolara dokunulmaz, yikici gecis yok.
+ */
+val MIGRATION_7_8 = object : Migration(7, 8) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `plan_templates` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `json` TEXT NOT NULL)"
+        )
+    }
+}
