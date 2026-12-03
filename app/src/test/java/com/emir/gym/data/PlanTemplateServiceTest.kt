@@ -6,6 +6,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -257,5 +258,35 @@ class PlanTemplateServiceTest {
         val (_, exs) = PlanTemplateLogic.toPlan(full)
         (1..7).forEach { d -> assertEquals((0 until exs.count { it.weekday == d }).toList(), exs.filter { it.weekday == d }.map { it.position }) }
         assertTrue(exs.all { it.id == 0L })
+    }
+
+    @Test fun backupKeepsLongTextExactlyAndRestoresIt() = runBlocking {
+        val note300 = "n".repeat(300); val title100 = "t".repeat(100); val exNote = "x".repeat(450)
+        val store = FakeStore()
+        store.days = DefaultPlan.days.map { if (it.weekday == 1) it.copy(title = title100, note = note300) else it }
+        store.exercises = DefaultPlan.exercises.map { if (it.weekday == 1 && it.position == 0) it.copy(note = exNote) else it }
+        val origDays = store.days; val origExs = store.exercises
+        val s = svc(store)
+        assertTrue(s.apply(full) is ApplyOutcome.Applied)
+        val backup = (PlanTemplateCodec.decode(store.templates.single().json) as DecodeResult.Ok).data
+        assertTrue(backup.lenient)
+        assertTrue(s.apply(backup) is ApplyOutcome.Applied) // yedekten geri don
+        assertEquals(origDays, store.days)
+        assertEquals(origExs, store.exercises)
+        assertEquals(title100, store.days.first { it.weekday == 1 }.title)
+    }
+
+    @Test fun manualSaveAndStrictTemplatesKeepStrictLimits() = runBlocking {
+        val long = DefaultPlan.days.map { if (it.weekday == 1) it.copy(note = "n".repeat(300)) else it }
+        val data = PlanTemplateLogic.fromPlan(long, DefaultPlan.exercises)
+        assertFalse(data.lenient)
+        assertEquals(200, data.days[0].note.length)
+        val tooLong = data.copy(days = data.days.map { if (it.weekday == 1) it.copy(note = "n".repeat(300)) else it })
+        assertNotNull(PlanTemplateCodec.validate(tooLong))
+        assertNull(PlanTemplateCodec.validate(tooLong.copy(lenient = true)))
+        assertNotNull(PlanTemplateCodec.validate(tooLong.copy(lenient = true, days = tooLong.days.map { it.copy(note = "n".repeat(5001)) })))
+        // bayrak olmayan JSON'da sert kural gecerli
+        val json = PlanTemplateCodec.encode(tooLong)
+        assertTrue(PlanTemplateCodec.decode(json) is DecodeResult.Err)
     }
 }

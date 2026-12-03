@@ -24,35 +24,39 @@ object PlanTemplateLogic {
     fun isBackup(name: String): Boolean = name.startsWith(BACKUP_PREFIX, ignoreCase = true)
 
     /**
-     * Mevcut plani sablona cevirir (yedek icin). Plan duzenleyici sinir koymadigi icin degerler sinirlara
-     * KIRPILIR (uzun not/baslik kesilir, sayilar araliga alinir); boylece yedek her zaman gecerli olur.
+     * Mevcut plani sablona cevirir. lenient = true (otomatik yedek): metin KIRPILMAZ (yalniz guvenlik siniri),
+     * sablon "backup" bayragi tasir ve gevsek kuralla dogrulanir. lenient = false (elle kayit): sinirlara KIRPILIR.
+     * Sayilar her durumda araliga alinir.
      * Gun satiri olmayan hafta gunu bos "Dinlenme" olur; gunu olmayan hareketler (arayuzde gorunmez) alinmaz.
      */
-    fun fromPlan(days: List<PlanDay>, exercises: List<PlanExercise>): TemplateData =
-        TemplateData((1..7).map { wd ->
+    fun fromPlan(days: List<PlanDay>, exercises: List<PlanExercise>, lenient: Boolean = false): TemplateData {
+        val maxText = if (lenient) PlanTemplateCodec.MAX_LENIENT_TEXT else PlanTemplateCodec.MAX_TEXT
+        val maxNote = if (lenient) PlanTemplateCodec.MAX_LENIENT_TEXT else PlanTemplateCodec.MAX_NOTE
+        return TemplateData((1..7).map { wd ->
             val d = days.firstOrNull { it.weekday == wd }
                 ?: return@map TemplateDay(wd, PlanDayType.DINLENME, "Dinlenme", "", emptyList())
             TemplateDay(
                 weekday = wd,
                 type = d.type,
-                title = d.title.trim().take(PlanTemplateCodec.MAX_TEXT).ifBlank { "Gün" },
-                note = d.note.take(PlanTemplateCodec.MAX_NOTE),
+                title = d.title.trim().take(maxText).ifBlank { "Gün" },
+                note = d.note.take(maxNote),
                 exercises = exercises.filter { it.weekday == wd }
                     .sortedWith(compareBy({ it.position }, { it.id }))
                     .filter { it.name.isNotBlank() }
                     .map {
                         TemplateExercise(
-                            name = it.name.trim().take(PlanTemplateCodec.MAX_TEXT),
+                            name = it.name.trim().take(maxText),
                             muscleGroup = if (MuscleGroup.fromKey(it.muscleGroup) != null) it.muscleGroup else "",
                             sets = it.sets.coerceIn(1, PlanTemplateCodec.MAX_SETS),
                             reps = it.targetReps.coerceIn(1, PlanTemplateCodec.MAX_REPS),
                             restSec = it.restSeconds.coerceIn(PlanTemplateCodec.MIN_REST, PlanTemplateCodec.MAX_REST),
-                            note = it.note.take(PlanTemplateCodec.MAX_NOTE),
+                            note = it.note.take(maxNote),
                             posture = it.posture,
                         )
                     },
             )
-        })
+        }, lenient)
+    }
 
     /** Sablondan plan satirlari; sira 0..n-1 (gun icinde sikisik). */
     fun toPlan(data: TemplateData): Pair<List<PlanDay>, List<PlanExercise>> {
@@ -158,7 +162,7 @@ class PlanTemplateService(
                     if (all.size - drop.size + 1 > PlanTemplateLogic.MAX_USER_TEMPLATES) return@inTransaction ApplyOutcome.LimitReached
                     val now = nowMs()
                     val name = PlanTemplateLogic.backupName(now, zone)
-                    store.insert(PlanTemplate(name = name, createdAt = now, json = PlanTemplateCodec.encode(PlanTemplateLogic.fromPlan(days, exs))))
+                    store.insert(PlanTemplate(name = name, createdAt = now, json = PlanTemplateCodec.encode(PlanTemplateLogic.fromPlan(days, exs, lenient = true))))
                     drop.forEach { store.delete(it) }
                     val (newDays, newExs) = PlanTemplateLogic.toPlan(data)
                     store.replacePlan(newDays, newExs)

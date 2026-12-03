@@ -24,7 +24,7 @@
 
     <string name="tpl_apply">Uygula</string>
     <string name="tpl_apply_title">Plan değişsin mi?</string>
-    <string name="tpl_apply_text">Mevcut planın otomatik olarak Önceki plan adıyla kaydedilir. Geçmiş kayıtların silinmez.</string>
+    <string name="tpl_apply_text">Mevcut planın otomatik olarak Önceki plan adıyla kaydedilir. Geçmiş kayıtların silinmez. Gün ekranında kaydedilmemiş set girdilerin sıfırlanır.</string>
     <string name="tpl_session_active">Antrenman modu açıkken plan değiştirilemez; önce bitir</string>
     <string name="tpl_preview_hint">Önizleme: uygulayana kadar planın değişmez.</string>
     <string name="tpl_type_weight">Ağırlık</string>

@@ -21,7 +21,8 @@ data class TemplateDay(
     val exercises: List<TemplateExercise>,
 )
 
-data class TemplateData(val days: List<TemplateDay>) {
+/** lenient = true: otomatik "Onceki plan" yedegi; metin sinirlari gevsek (tam metin), sayi araliklari ayni. */
+data class TemplateData(val days: List<TemplateDay>, val lenient: Boolean = false) {
     val weightDays: Int get() = days.count { it.type == PlanDayType.AGIRLIK }
     val swimDays: Int get() = days.count { it.type == PlanDayType.YUZME }
     val exerciseCount: Int get() = days.sumOf { it.exercises.size }
@@ -44,12 +45,15 @@ object PlanTemplateCodec {
     const val MAX_REPS = 100
     const val MIN_REST = 10
     const val MAX_REST = 3600
+    /** Yedek sablonlar icin yalniz guvenlik siniri. */
+    const val MAX_LENIENT_TEXT = 5000
 
     private val mapper = ObjectMapper()
 
     fun encode(data: TemplateData): String {
         val root = mapper.createObjectNode()
         root.put("v", VERSION)
+        if (data.lenient) root.put("backup", true)
         val days = root.putArray("days")
         data.days.forEach { d ->
             val o = days.addObject()
@@ -99,27 +103,31 @@ object PlanTemplateCodec {
             }
             days += TemplateDay(weekday, type, title, note, exs)
         }
-        val data = TemplateData(days)
+        val flag = root.get("backup")
+        if (flag != null && !flag.isBoolean) return DecodeResult.Err("Yedek alani hatali")
+        val data = TemplateData(days, lenient = flag?.asBoolean() ?: false)
         validate(data)?.let { return DecodeResult.Err(it) }
         return DecodeResult.Ok(data)
     }
 
     /** Null = gecerli. 7 gun, her hafta gunu bir kez, sinirlar. Hareket adi katalogda ya da ozel olarak kabul edilir (bos olamaz). */
     fun validate(data: TemplateData): String? {
+        val maxText = if (data.lenient) MAX_LENIENT_TEXT else MAX_TEXT
+        val maxNote = if (data.lenient) MAX_LENIENT_TEXT else MAX_NOTE
         if (data.days.size != 7) return "Sablon 7 gun icermeli"
         val weekdays = data.days.map { it.weekday }
         if (weekdays.any { it !in 1..7 }) return "Hafta gunu 1..7 olmali"
         if (weekdays.toSet().size != 7) return "Her hafta gunu bir kez olmali"
         for (d in data.days) {
-            if (d.title.trim().isEmpty() || d.title.length > MAX_TEXT) return "Gun basligi 1..$MAX_TEXT karakter olmali"
-            if (d.note.length > MAX_NOTE) return "Gun notu en fazla $MAX_NOTE karakter olabilir"
+            if (d.title.trim().isEmpty() || d.title.length > maxText) return "Gun basligi 1..$maxText karakter olmali"
+            if (d.note.length > maxNote) return "Gun notu en fazla $maxNote karakter olabilir"
             for (e in d.exercises) {
-                if (e.name.trim().isEmpty() || e.name.length > MAX_TEXT) return "Hareket adi 1..$MAX_TEXT karakter olmali"
+                if (e.name.trim().isEmpty() || e.name.length > maxText) return "Hareket adi 1..$maxText karakter olmali"
                 if (e.muscleGroup.isNotEmpty() && MuscleGroup.fromKey(e.muscleGroup) == null) return "Kas grubu gecersiz: ${e.muscleGroup}"
                 if (e.sets !in 1..MAX_SETS) return "Set sayisi 1..$MAX_SETS olmali"
                 if (e.reps !in 1..MAX_REPS) return "Tekrar 1..$MAX_REPS olmali"
                 if (e.restSec !in MIN_REST..MAX_REST) return "Dinlenme $MIN_REST..$MAX_REST sn olmali"
-                if (e.note.length > MAX_NOTE) return "Hareket notu en fazla $MAX_NOTE karakter olabilir"
+                if (e.note.length > maxNote) return "Hareket notu en fazla $maxNote karakter olabilir"
             }
         }
         return null
