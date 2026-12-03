@@ -206,6 +206,8 @@ fun WeeklyReportScreen(vm: GymViewModel, onBack: () -> Unit, onOpenAssistantSett
             }
         }
 
+        ShareCardSection(r)
+
         SectionHeader(stringResource(R.string.rep_ai_title))
         AppCard(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.rep_ai_info), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

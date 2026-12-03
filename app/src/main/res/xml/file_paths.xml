@@ -2,4 +2,6 @@
 <!-- Yalniz kamera icin olusturulan gecici dosyalar (cacheDir/camera); baska hicbir dizin paylasilmaz. -->
 <paths>
     <cache-path name="camera" path="camera/" />
+    <!-- Paylasilabilir haftalik ozet karti PNG'si (cacheDir/sharecard); her yeni kartta eskisi silinir. -->
+    <cache-path name="sharecard" path="sharecard/" />
 </paths>
