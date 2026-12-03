@@ -87,6 +87,7 @@ object ActionEdit {
             }
             is ActionPayload.LogMeasurement, is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting ->
                 WriteCodec.check(p)
+            is EditRecord, is DeleteRecord -> WriteCodec.NOT_EDITABLE
         }
     }
 

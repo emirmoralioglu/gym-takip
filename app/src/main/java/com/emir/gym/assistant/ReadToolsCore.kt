@@ -169,10 +169,11 @@ object ReadTools {
     const val GET_MUSCLE_DISTRIBUTION = "get_muscle_distribution"
     const val SUGGEST_WEIGHT = "suggest_weight"
     const val GET_REMAINING_TARGETS = "get_remaining_targets"
+    const val FIND_RECORDS = "find_records"
 
     val NAMES = setOf(
         GET_WORKOUT_HISTORY, GET_EXERCISE_PROGRESS, GET_RECORDS, GET_NUTRITION_RANGE, GET_BODY_TREND,
-        GET_WEEKLY_REPORT, GET_MUSCLE_DISTRIBUTION, SUGGEST_WEIGHT, GET_REMAINING_TARGETS,
+        GET_WEEKLY_REPORT, GET_MUSCLE_DISTRIBUTION, SUGGEST_WEIGHT, GET_REMAINING_TARGETS, FIND_RECORDS,
     )
 
     const val HISTORY_DEFAULT_DAYS = 14
@@ -277,6 +278,7 @@ object ReadTools {
                 val (day, notes) = ReadToolsCore.resolveDay(Js.text(a, "date"), today) ?: return err("date YYYY-MM-DD biçiminde olmalı")
                 ReadResult(ReadToolsBody.remaining(d, day, notes))
             }
+            FIND_RECORDS -> FindRecords.run(a, today, d)
             else -> err("bilinmeyen araç")
         }
     }

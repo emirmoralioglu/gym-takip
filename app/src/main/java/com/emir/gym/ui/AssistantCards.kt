@@ -35,6 +35,9 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.emir.gym.R
 import com.emir.gym.assistant.ActionPayload
+import com.emir.gym.assistant.DeleteRecord
+import com.emir.gym.assistant.EditRecord
+import com.emir.gym.assistant.RecordText
 import com.emir.gym.data.PendingStatus
 import com.emir.gym.ui.components.UiFormat
 import com.emir.gym.ui.theme.GymTheme
@@ -58,6 +61,9 @@ fun ActionCardView(card: ActionCard, ui: AssistantUiModel, onGoTab: (Int) -> Uni
     var errorText by remember(card.id) { mutableStateOf<String?>(null) }
     val pending = card.status == PendingStatus.PENDING
     val control = ActionTargets.isControl(card.payload)
+    val change = ActionTargets.isChange(card.payload)
+    // Silme karti: kirmizi vurgu (kenarlik + hafif kirmizi zemin); geri alinamaz.
+    val danger = card.payload is DeleteRecord && pending
 
     Column(
         Modifier
@@ -65,14 +71,15 @@ fun ActionCardView(card: ActionCard, ui: AssistantUiModel, onGoTab: (Int) -> Uni
             .widthIn(max = 380.dp)
             .clip(Radii.card)
             .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.cardTop, c.cardBottom)))
-            .border(1.dp, if (pending) c.accent else c.cardBorder, Radii.card)
+            .then(if (danger) Modifier.background(scheme.errorContainer.copy(alpha = 0.28f)) else Modifier)
+            .border(if (danger) 2.dp else 1.dp, if (danger) scheme.error else if (pending) c.accent else c.cardBorder, Radii.card)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(cardTitle(card.payload)),
-                style = MaterialTheme.typography.titleSmall, color = scheme.onSurface, modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall, color = if (danger) scheme.error else scheme.onSurface, modifier = Modifier.weight(1f),
             )
             StatusBadge(card)
         }
@@ -84,7 +91,19 @@ fun ActionCardView(card: ActionCard, ui: AssistantUiModel, onGoTab: (Int) -> Uni
             Text(stringResource(R.string.asst_edited_note), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
 
-        if (pending && control) {
+        if (pending && change) {
+            val del = card.payload is DeleteRecord
+            Text(
+                stringResource(if (del) R.string.asst_ed_irreversible else R.string.asst_ed_confirm_edit_note),
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (del) FontWeight.SemiBold else FontWeight.Normal),
+                color = if (del) scheme.error else scheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (del) CardButton(stringResource(R.string.asst_ed_delete), primary = true, danger = true) { ui.confirm(card) }
+                else CardButton(stringResource(R.string.asst_wt_apply), primary = true) { ui.confirm(card) }
+                CardButton(stringResource(if (del) R.string.asst_ed_cancel else R.string.asst_reject), primary = false) { ui.reject(card) }
+            }
+        } else if (pending && control) {
             Text(stringResource(R.string.asst_wt_confirm_note), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 CardButton(stringResource(R.string.asst_wt_apply), primary = true) { ui.confirm(card) }
@@ -110,7 +129,7 @@ fun ActionCardView(card: ActionCard, ui: AssistantUiModel, onGoTab: (Int) -> Uni
                 CardButton(stringResource(R.string.asst_edit), primary = false) { editing = true }
                 CardButton(stringResource(R.string.asst_reject), primary = false) { ui.reject(card) }
             }
-        } else if (card.status == PendingStatus.CONFIRMED) {
+        } else if (card.status == PendingStatus.CONFIRMED && card.payload !is DeleteRecord) {
             TextButton(onClick = { onGoTab(ActionTargets.tabFor(card.payload)) }, modifier = Modifier.heightIn(min = 44.dp)) {
                 Text(stringResource(ActionTargets.labelRes(card.payload)))
             }
@@ -128,6 +147,8 @@ private fun cardTitle(p: ActionPayload): Int = when (p) {
     is ActionPayload.UpdateProfile -> R.string.asst_wt_card_profile
     is ActionPayload.EditPlan -> R.string.asst_wt_card_plan
     is ActionPayload.UpdateSetting -> R.string.asst_wt_card_setting
+    is EditRecord -> R.string.asst_ed_card_edit
+    is DeleteRecord -> R.string.asst_ed_card_delete
 }
 
 @Composable
@@ -138,6 +159,8 @@ private fun StatusBadge(card: ActionCard) {
         card.status == PendingStatus.PENDING -> Triple(R.string.asst_badge_pending, scheme.surfaceContainerHighest, scheme.onSurface)
         card.status == PendingStatus.REJECTED -> Triple(R.string.asst_badge_rejected, scheme.surfaceContainerHighest, scheme.onSurfaceVariant)
         card.auto -> Triple(R.string.asst_badge_auto, c.accentSoft, c.accent)
+        card.payload is DeleteRecord -> Triple(R.string.asst_ed_badge_deleted, c.accentSoft, c.accent)
+        card.payload is EditRecord -> Triple(R.string.asst_ed_badge_edited, c.accentSoft, c.accent)
         ActionTargets.isControl(card.payload) -> Triple(R.string.asst_wt_badge_applied, c.accentSoft, c.accent)
         else -> Triple(R.string.asst_badge_added, c.accentSoft, c.accent)
     }
@@ -249,6 +272,23 @@ private fun CardSummary(p: ActionPayload) {
             is ActionPayload.UpdateSetting -> {
                 Text(com.emir.gym.assistant.WriteText.setting(p), style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
             }
+            is EditRecord -> {
+                // Hangi kayit (kisa icerik) + her alan icin eski -> yeni.
+                Text(
+                    "${p.kind.label} · ${RecordText.dateText(p.before.getValue("date"))}",
+                    style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant,
+                )
+                Text(RecordText.content(p.snap), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+                RecordText.editLines(p.kind, p.before, p.changes).forEach {
+                    Text(it, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = scheme.onSurface)
+                }
+            }
+            is DeleteRecord -> {
+                Text(p.kind.label, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                RecordText.fullLines(p.snap).forEach {
+                    Text(it, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface)
+                }
+            }
         }
     }
 }
@@ -302,7 +342,7 @@ private fun EditFields(p: ActionPayload, f: EditForm, errors: Set<String>, onCha
                 GymField(f.hip, { onChange(f.copy(hip = com.emir.gym.data.BodyLogic.sanitizeCm(it))) }, stringResource(R.string.asst_wt_f_hip), keyboardType = KeyboardType.Decimal, suffix = "cm", isError = "hip" in errors)
                 GymField(f.date, { onChange(f.copy(date = it.take(10))) }, stringResource(R.string.asst_f_date), isError = "date" in errors)
             }
-            is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting -> Unit
+            is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting, is EditRecord, is DeleteRecord -> Unit
         }
     }
 }
@@ -311,20 +351,27 @@ private const val ToolDefsNote = com.emir.gym.assistant.ToolDefs.MAX_NOTE
 
 /** Kart dugmesi: 44 dp yuksek hap; ana eylem dolu, digerleri cerceveli. */
 @Composable
-private fun CardButton(label: String, primary: Boolean, onClick: () -> Unit) {
+private fun CardButton(label: String, primary: Boolean, danger: Boolean = false, onClick: () -> Unit) {
     val c = GymTheme.colors
+    val scheme = MaterialTheme.colorScheme
     Box(
         Modifier
             .heightIn(min = 44.dp)
             .clip(Radii.pill)
-            .then(if (primary) Modifier.background(c.accentFill) else Modifier.border(1.dp, c.stroke, Radii.pill))
+            .then(
+                when {
+                    danger -> Modifier.background(scheme.error)
+                    primary -> Modifier.background(c.accentFill)
+                    else -> Modifier.border(1.dp, c.stroke, Radii.pill)
+                }
+            )
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             label, style = MaterialTheme.typography.labelLarge,
-            color = if (primary) c.onAccentFill else MaterialTheme.colorScheme.onSurface,
+            color = if (danger) scheme.onError else if (primary) c.onAccentFill else MaterialTheme.colorScheme.onSurface,
         )
     }
 }

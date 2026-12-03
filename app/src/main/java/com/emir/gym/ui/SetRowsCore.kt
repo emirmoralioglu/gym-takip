@@ -12,6 +12,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.ContinuationInterceptor
 
 /** Cekirdegin disariya ihtiyaci: kayit okuma/yazma/silme ve kullaniciya mesaj (Android'siz test icin arayuz). */
 interface SetGateway {
@@ -35,6 +38,8 @@ class SetRowsCore(
     private val gw: SetGateway,
     private val debounceMs: Long = 700L,
 ) {
+    private companion object { const val JOIN_TIMEOUT_MS = 5_000L }
+
     val rows = MutableStateFlow<Map<RowKey, RowState>>(emptyMap())
     internal val pendingRows = mutableSetOf<RowKey>()
     internal val editJobs = mutableMapOf<RowKey, Job>()
@@ -111,6 +116,67 @@ class SetRowsCore(
             }
         }
     }
+
+    /** Durum (satirlar, isler, deletedIds) yalnizca kapsamin kendi dagitici iplikten degistirilir (Room islemi icinden de cagrilabilir). */
+    private suspend fun <T> onScope(block: suspend () -> T): T {
+        val ci = scope.coroutineContext[ContinuationInterceptor] ?: return block()
+        return withContext(ci) { block() }
+    }
+
+    /** Satir kaydi baska bir islemle mesgul (bekleyen duzenleme bitmedi / kayit silinmekte): kullaniciya gosterilecek kisa mesaj. */
+    class WorkoutBusyException(message: String) : IllegalStateException(message)
+
+    /** [rowKeys] satirlarinin bekleyen duzenleme islerini editJobs'tan alir. */
+    private fun takePending(id: Long): Map<RowKey, Job> =
+        rows.value.filterValues { it.entryId == id }.keys.mapNotNull { k -> editJobs.remove(k)?.let { k to it } }.toMap()
+
+    /**
+     * Bekleyen duzenleme islerini durdurur ve bitmelerini bekler. [timeoutMs] null: SINIRSIZ bekler (cancelAndJoin; Gecmis ekrani
+     * yolu). Sinirliysa (asistan koprusu: Room islemi icinde kilitlenmesin) sure asilinca isler editJobs'a GERI konur (izlenmeye
+     * devam eder, sonraki denemede yine beklenir) ve [WorkoutBusyException] atilir.
+     */
+    private suspend fun stopJobs(jobs: Map<RowKey, Job>, timeoutMs: Long?) {
+        for ((_, j) in jobs) {
+            j.cancel()
+            val done = if (timeoutMs == null) { j.join(); true } else withTimeoutOrNull(timeoutMs) { j.join(); true } == true
+            if (!done) {
+                jobs.forEach { (k, jj) -> if (!jj.isCompleted) editJobs.putIfAbsent(k, jj) }
+                throw WorkoutBusyException("Bekleyen düzenleme tamamlanamadı; tekrar dene")
+            }
+        }
+    }
+
+    /**
+     * Korumali silme (Gecmis ekrani VE asistan ortak yolu): kimlik deletedIds'e girer, bagli satirlarin bekleyen duzenlemeleri
+     * bitirilir (cancelAndJoin; yazmaya baslamis bir duzenleme bitmeden silinmez, yoksa silinen kaydi geri yazar), sonra silinir;
+     * satir baglantisi kopar. Hatada deletedIds geri alinir ve hata yeniden atilir. [joinTimeoutMs]: bkz. [stopJobs].
+     */
+    suspend fun deleteEntryGuarded(entry: WorkoutEntry, joinTimeoutMs: Long? = null) = onScope {
+        deletedIds += entry.id
+        val pending = takePending(entry.id)
+        try {
+            stopJobs(pending, joinTimeoutMs)
+            gw.deleteEntry(entry)
+        } catch (e: Exception) {
+            deletedIds -= entry.id
+            throw e
+        }
+        rows.update { m -> m.mapValues { (_, st) -> if (st.entryId == entry.id) st.copy(entryId = null) else st } }
+    }
+
+    /**
+     * Korumali guncelleme (asistan duzeltmesi): silinmekte olan kayit yazilmaz; bagli satirlarin bekleyen duzenlemeleri
+     * bitirilir (eski metin yeni degerin ustune yazilmasin), sonra yazilir (rekor bildirimi gateway'de). Satirlar akis
+     * guncellenince reconcile ile (isBoundTo) yeniden kurulur.
+     */
+    suspend fun updateEntryGuarded(entry: WorkoutEntry, joinTimeoutMs: Long? = null) = onScope {
+        if (entry.id in deletedIds) throw WorkoutBusyException("Kayıt silinmekte; güncellenmedi")
+        stopJobs(takePending(entry.id), joinTimeoutMs)
+        gw.writeEdited(entry, entry.id)
+    }
+
+    /** Asistan koprusunun bekleme siniri (Room islemi icinde); Gecmis ekrani yolu sinirsizdir. */
+    val bridgeJoinTimeoutMs: Long get() = JOIN_TIMEOUT_MS
 
     /** Satiri kaldirir, sonraki satirlari kaydirir; bekleyen duzenleme anahtarlari da ayni kaydirmayi alir. */
     internal fun dropRow(key: RowKey) {

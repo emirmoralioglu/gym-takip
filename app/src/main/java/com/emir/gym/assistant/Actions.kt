@@ -30,16 +30,24 @@ fun interface RecordWriter {
 
     /** Yazmadan ONCE cagrilir (ayni islemde); rekor kirilacaksa kisa bilgi metni, yoksa null. */
     suspend fun recordNote(p: ActionPayload): String? = null
+
+    /** Onay islemi COMMIT EDILDIKTEN sonra cagrilir (yan etkiler: widget yenileme). Hata onayi etkilemez. */
+    suspend fun afterCommit(p: ActionPayload) {}
 }
 
 /** Onay: durum gecisi + yazim tek atomik islemde; [edited] verilirse yazilan kayit odur (ActionRef'e islenir). */
 suspend fun ActionStore.confirmRecording(id: Long, writer: RecordWriter, edited: ActionPayload? = null): ConfirmResult {
     var note: String? = null
+    var applied: ActionPayload? = null
     val r = confirm(id) { orig ->
         val p = if (edited != null) { require(orig.type == edited.type) { "tur degisemez" }; edited } else orig
+        applied = p
         note = writer.recordNote(p)
         val ref = writer.write(p)
         if (edited != null) ActionRef.withEdit(ref, p) else ref
+    }
+    if (r is ConfirmResult.Confirmed) applied?.let { p ->
+        try { writer.afterCommit(p) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { /* yan etki en iyi cabadir */ }
     }
     return if (r is ConfirmResult.Confirmed) r.copy(summary = edited?.let { ToolValidator.describe(it) } ?: r.summary, record = note) else r
 }
@@ -79,9 +87,27 @@ class TrackingRecordWriter(
             ActivityLog(0, p.epochDay, p.activity, p.minutes, p.distanceM, p.note)
         )
         // Olcu, profil, plan ve ayar yazimi WriteToolsWriter'dadir; bu yazici onlari bilmez (sessizce basari gostermez).
-        is ActionPayload.LogMeasurement, is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting ->
+        is ActionPayload.LogMeasurement, is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting,
+        is EditRecord, is DeleteRecord ->
             throw IllegalStateException("bu tur icin yazici yok: ${p.type}")
     }
+}
+
+/**
+ * Guvenli onay: kayit hatalari ConfirmResult.Failed olur (oneri PENDING'e doner, islem geri alinir). Duzeltme/silme onerisinde
+ * kayit arada degismis ya da silinmisse ([RecordStale]) islem geri alindiktan sonra oneri REDDEDILIR (artik gecersizdir).
+ */
+suspend fun ActionStore.confirmSafely(id: Long, writer: RecordWriter): ConfirmResult = try {
+    confirmRecording(id, writer)
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: RecordStale) {
+    try { reject(id) } catch (x: kotlinx.coroutines.CancellationException) { throw x } catch (x: Exception) { /* oneri PENDING kalir; yine de hicbir sey yazilmadi */ }
+    ConfirmResult.Failed(e.message ?: RecordText.STALE)
+} catch (e: WriteRejected) {
+    ConfirmResult.Failed(e.message ?: "Uygulanamadı.")
+} catch (e: Exception) {
+    ConfirmResult.Failed("Kaydedilemedi.")
 }
 
 data class ToolOutcome(val text: String, val isError: Boolean, val actionId: Long? = null, val written: Boolean = false)
@@ -98,6 +124,12 @@ class ToolExecutor(
     private val today: () -> LocalDate = { LocalDate.now() },
     private val now: () -> Long = System::currentTimeMillis,
 ) {
+    /** Bu kullanici mesajinda uretilen duzeltme/silme onerileri ('tur:id'); mesaj basina en cok [RecordLimits.MAX_CARDS_PER_TURN]. */
+    private val turnChanges = LinkedHashSet<String>()
+
+    /** Yeni kullanici mesaji basladi (motor cagirir): duzeltme/silme kart sayaci sifirlanir. */
+    fun beginTurn() { turnChanges.clear() }
+
     suspend fun run(call: ToolCall): ToolOutcome {
         val args = ToolValidator.parseArgs(call.argsJson) ?: return ToolOutcome("Hata: araç argümanları geçerli bir JSON nesnesi değil.", true)
         val t = today()
@@ -131,10 +163,25 @@ class ToolExecutor(
             is Validation.Ok -> v.payload
         }
         val summary = ToolValidator.describe(payload)
+        val changeKey = when (payload) {
+            is EditRecord -> "${payload.kind.key}:${payload.recordId}"
+            is DeleteRecord -> "${payload.kind.key}:${payload.recordId}"
+            else -> null
+        }
+        if (changeKey != null) {
+            if (changeKey in turnChanges) return ToolOutcome("Hata: bu kayıt için bu mesajda zaten bir öneri hazırlandı.", true)
+            if (turnChanges.size >= RecordLimits.MAX_CARDS_PER_TURN) {
+                return ToolOutcome(
+                    "Hata: bir mesajda en çok ${RecordLimits.MAX_CARDS_PER_TURN} düzeltme/silme önerisi hazırlanır. Kalanlar için kullanıcıdan ayrı bir mesaj iste; çok sayıda kayıt için uygulamadaki Geçmiş ekranını öner.",
+                    true,
+                )
+            }
+        }
         val id = try { store.insert(payload, now()) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
             return ToolOutcome("Hata: öneri oluşturulamadı.", true)
         }
-        // Profil, plan ve ayar degisiklikleri 'otomatik ekle' ACIK olsa bile her zaman onay karti ister.
+        if (changeKey != null) turnChanges += changeKey
+        // Profil, plan, ayar ve kayit duzeltme/silme 'otomatik ekle' ACIK olsa bile her zaman onay karti ister.
         if (!ToolDefs.autoApplies(name)) {
             return ToolOutcome("Öneri kullanıcı onayına sunuldu (henüz uygulanmadı; kullanıcı onaylamalı): $summary", false, id)
         }
@@ -148,13 +195,5 @@ class ToolExecutor(
         }
     }
 
-    suspend fun confirm(id: Long): ConfirmResult = try {
-        store.confirmRecording(id, writer)
-    } catch (e: kotlinx.coroutines.CancellationException) {
-        throw e
-    } catch (e: WriteRejected) {
-        ConfirmResult.Failed(e.message ?: "Uygulanamadı.")
-    } catch (e: Exception) {
-        ConfirmResult.Failed("Kaydedilemedi.")
-    }
+    suspend fun confirm(id: Long): ConfirmResult = store.confirmSafely(id, writer)
 }

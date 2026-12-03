@@ -244,7 +244,8 @@ object CardEdit {
             date = LocalDate.ofEpochDay(p.epochDay).toString(),
         )
         // Profil, plan ve ayar onerileri duzenlenmez (yalniz Onayla / Reddet).
-        is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting -> EditForm()
+        is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting,
+        is com.emir.gym.assistant.EditRecord, is com.emir.gym.assistant.DeleteRecord -> EditForm()
     }
 
     fun toPayload(orig: ActionPayload, f: EditForm, today: LocalDate = LocalDate.now()): Result {
@@ -326,7 +327,8 @@ object CardEdit {
                 if (day == null) fail("date", "Tarih YYYY-AA-GG biçiminde olmalı.")
                 if (bad.isEmpty()) ActionPayload.LogMeasurement(day!!.toEpochDay(), w!!, n!!, h, orig.replaces && day.toEpochDay() == orig.epochDay) else null
             }
-            is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting -> {
+            is ActionPayload.UpdateProfile, is ActionPayload.EditPlan, is ActionPayload.UpdateSetting,
+            is com.emir.gym.assistant.EditRecord, is com.emir.gym.assistant.DeleteRecord -> {
                 fail("", com.emir.gym.assistant.WriteCodec.NOT_EDITABLE); null
             }
         }

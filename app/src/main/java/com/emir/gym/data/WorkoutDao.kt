@@ -34,6 +34,10 @@ interface WorkoutDao {
     @Delete
     suspend fun delete(entry: WorkoutEntry)
 
+    // Asistan duzeltme/silme: kayit onay aninda kimligiyle yeniden okunur (bayat liste degil).
+    @Query("SELECT * FROM workout_entries WHERE id = :id")
+    suspend fun byId(id: Long): WorkoutEntry?
+
     // "Gunu sil" oncesi o gunun gercek kayitlari (bayat arayuz listesi degil).
     @Query("SELECT * FROM workout_entries WHERE epochDay = :epochDay ORDER BY id")
     suspend fun getByDay(epochDay: Long): List<WorkoutEntry>
