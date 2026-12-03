@@ -66,7 +66,7 @@ import java.util.Locale
 
 /** Beslenme sekmesi: gun secici, ozet, ogunler, su ve haftalik protein. */
 @Composable
-fun NutritionScreen(vm: GymViewModel, onOpenSettings: () -> Unit, modifier: Modifier = Modifier) {
+fun NutritionScreen(vm: GymViewModel, onOpenSettings: () -> Unit, modifier: Modifier = Modifier, onOpenMealPlan: (() -> Unit)? = null) {
     val today = LocalDate.now()
     val todayDay = today.toEpochDay()
     var epochDay by rememberSaveable { mutableLongStateOf(todayDay) }
@@ -119,6 +119,8 @@ fun NutritionScreen(vm: GymViewModel, onOpenSettings: () -> Unit, modifier: Modi
         )
 
         CalorieNeedsCard(vm, onOpenSettings)
+
+        onOpenMealPlan?.let { MealPlanEntryCard(it) }
 
         SectionHeader(
             stringResource(R.string.nutr_meals),

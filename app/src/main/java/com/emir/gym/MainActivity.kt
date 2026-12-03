@@ -157,6 +157,14 @@ private fun GymApp(vm: GymViewModel) {
             AssistantSettingsScreen(vm, onBack = { pop() })
             return
         }
+        "mealplan" -> {
+            com.emir.gym.ui.MealPlanScreen(
+                vm, onBack = { pop() },
+                onOpenAssistantSettings = { push("settings") },
+                onOpenGoals = { overlay = ""; folder = null; tab = SETTINGS_TAB },
+            )
+            return
+        }
         "report" -> {
             WeeklyReportScreen(vm, onBack = { pop() }, onOpenAssistantSettings = { push("settings") })
             return
@@ -198,7 +206,7 @@ private fun GymApp(vm: GymViewModel) {
             }
             1 -> WeeklyScreen(vm, m, onOpenReport = { push("report") })
             2 -> ProgressScreen(vm, m, openCalendar = openCalendar, onCalendarOpened = { openCalendar = false })
-            3 -> NutritionScreen(vm, onOpenSettings = { tab = SETTINGS_TAB }, modifier = m)
+            3 -> NutritionScreen(vm, onOpenSettings = { tab = SETTINGS_TAB }, modifier = m, onOpenMealPlan = { push("mealplan") })
             else -> SettingsScreen(vm, m, onOpenAssistantSettings = { push("settings") })
         }
     }

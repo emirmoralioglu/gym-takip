@@ -243,12 +243,12 @@ class AssistantController(
     /**
      * Tek seferlik aracsiz istek (sohbete yazilmaz); yalniz kullanici isteyince. Bkz. [OneShot]. Mesgulken reddedilir.
      */
-    suspend fun oneShot(system: String, prompt: String): OneShotResult {
+    suspend fun oneShot(system: String, prompt: String, maxTokens: Int = OneShot.MAX_TOKENS): OneShotResult {
         if (!idle()) return OneShotResult.Err(ErrorMapper.busy())
         testing.value = true
         try {
             val cfg = settings.config.value
-            return OneShot.run(cfg, keys.get(cfg.provider), usage, ::makeProvider, debuggable, system, prompt)
+            return OneShot.run(cfg, keys.get(cfg.provider), usage, ::makeProvider, debuggable, system, prompt, maxTokens)
         } finally {
             testing.value = false
         }
