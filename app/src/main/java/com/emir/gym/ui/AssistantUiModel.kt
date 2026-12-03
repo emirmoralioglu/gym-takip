@@ -123,6 +123,9 @@ class AssistantUiModel(
 
     val events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 16)
 
+    /** Yuzen dugmeye uzun basma: sohbet acilinca mikrofonu bir kez baslatir. */
+    val voice = VoiceTrigger()
+
     private val ready = CompletableDeferred<Unit>()
     private val gate = ClickGate()
     private val busyCards = HashSet<Long>()
@@ -226,6 +229,21 @@ class AssistantUiModel(
             // Mesaj hic kaydedilmediyse (anahtar yok, sinir, ag oncesi hata) yazilan metin kaybolmasin.
             if (!r.stored && !r.cancelled && r.error != null && draft.isBlank()) draft = text
         }
+    }
+
+    /**
+     * Sesli giris sonucu: en iyi eslesme taslaga EKLENIR (uzerine yazilmaz). Bos/iptal: hicbir sey yapilmaz.
+     * Kendiliginden gonderme yalniz ayar aciksa ve metin eksiksiz sigdiysa; gonderim mevcut [send] korumalariyla gecer.
+     */
+    fun onVoiceResult(results: List<String>?, autoSend: Boolean, configured: Boolean) {
+        val o = VoiceInput.process(draft, results, autoSend, com.emir.gym.assistant.AssistantEngine.MAX_TEXT)
+        draft = o.draft
+        when (o.warn) {
+            VoiceInput.Warn.TOO_LONG -> say(str(R.string.voice_too_long, com.emir.gym.assistant.AssistantEngine.MAX_TEXT))
+            VoiceInput.Warn.NO_ROOM -> say(str(R.string.voice_no_room))
+            null -> {}
+        }
+        if (o.send) send(configured)
     }
 
     fun retry() {

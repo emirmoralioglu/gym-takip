@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -496,15 +497,21 @@ private fun ErrorBandView(band: ErrorBand, onRetry: () -> Unit, onSettings: () -
 
 /** Alt cubugun ustundeki kucuk 'Asistan' dugmesi. */
 @Composable
-fun AssistantFab(onClick: () -> Unit) {
+fun AssistantFab(onClick: () -> Unit, onLongClick: (() -> Unit)? = null) {
     val c = GymTheme.colors
     val label = stringResource(R.string.asst_fab)
+    val longLabel = stringResource(R.string.voice_fab_long)
     Row(
         Modifier
             .heightIn(min = 44.dp)
             .clip(Radii.pill)
             .background(c.accentFill)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .combinedClickable(
+                role = androidx.compose.ui.semantics.Role.Button,
+                onClick = onClick,
+                onLongClickLabel = if (onLongClick != null) longLabel else null,
+                onLongClick = onLongClick,
+            )
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

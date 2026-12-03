@@ -166,7 +166,11 @@ private fun GymApp(vm: GymViewModel) {
             Column {
                 // Sohbet dugmesi: alt cubugun ustunde, icerigi kapatmaz (cubukla birlikte yer ayirir); dinlenme sayacinin ustunde.
                 Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), contentAlignment = Alignment.CenterEnd) {
-                    AssistantFab(onClick = { push("chat") })
+                    AssistantFab(
+                        onClick = { push("chat") },
+                        // Uzun basma: sohbeti ac + mikrofonu bir kez baslat.
+                        onLongClick = { vm.assistantUi.voice.request(); push("chat") },
+                    )
                 }
                 RestPillHost(vm)
                 GymBottomBar(
