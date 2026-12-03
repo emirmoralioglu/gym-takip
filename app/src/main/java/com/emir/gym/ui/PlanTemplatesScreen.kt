@@ -244,7 +244,7 @@ private fun TemplatePreview(item: TplItem, canApply: Boolean, sessionActive: Boo
             Text(weekdayName(d.weekday).upperTr(), style = LabelStyles.caps, color = GymTheme.colors.accent)
             Spacer(Modifier.height(2.dp))
             Text(
-                stringResource(R.string.tpl_day_line, d.title, type),
+                if (d.title.trim().equals(type, ignoreCase = true)) d.title else stringResource(R.string.tpl_day_line, d.title, type),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
