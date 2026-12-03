@@ -97,6 +97,8 @@ private fun GymApp(vm: GymViewModel) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Açık gün klasörünün hafta günü (1..7); null = Antrenman ana ekranı.
     var folder by rememberSaveable { mutableStateOf<Int?>(null) }
+    // Antrenman sekmesinde acik "Plan sablonlari" ekrani (Scaffold icinde; snackbar gorunur kalir).
+    var templates by rememberSaveable { mutableStateOf(false) }
     // Antrenman ana ekranindaki "Gecmis antrenmanlar" kisayolu: Ilerleme > Gecmis > Takvim.
     var openCalendar by remember { mutableStateOf(false) }
     // Asistan katmanlari (yigin): "", "chat", "settings", "chat,settings". Geri tusu en ustteki katmani kapatir.
@@ -121,7 +123,7 @@ private fun GymApp(vm: GymViewModel) {
             ReminderNotifier.NAV_REPORT -> { overlay = "report"; folder = null }
             // Widget: bugunun gun klasoru ("day:5"); gecersizse ana ekran.
             else -> nav?.takeIf { it.startsWith(ReminderNotifier.NAV_DAY_PREFIX) }?.let { n ->
-                overlay = ""; tab = 0
+                overlay = ""; tab = 0; templates = false
                 folder = n.removePrefix(ReminderNotifier.NAV_DAY_PREFIX).toIntOrNull()?.takeIf { it in 1..7 }
             }
         }
@@ -178,7 +180,7 @@ private fun GymApp(vm: GymViewModel) {
                     selectedIndex = tab,
                     onSelect = {
                         // Seçili Antrenman sekmesine tekrar dokunmak klasörden ana ekrana döner.
-                        if (it == 0 && tab == 0) folder = null
+                        if (it == 0 && tab == 0) { folder = null; templates = false }
                         tab = it
                     },
                 )
@@ -189,8 +191,9 @@ private fun GymApp(vm: GymViewModel) {
         when (tab) {
             0 -> {
                 val f = folder
-                if (f == null) WorkoutScreen(vm, onOpenDay = { folder = it }, modifier = m, onOpenHistory = { openCalendar = true; tab = 2 })
-                else DayFolderScreen(vm, f, onBack = { folder = null }, modifier = m)
+                if (templates) com.emir.gym.ui.PlanTemplatesScreen(vm, onBack = { templates = false }, modifier = m)
+                else if (f == null) WorkoutScreen(vm, onOpenDay = { folder = it }, modifier = m, onOpenHistory = { openCalendar = true; tab = 2 }, onOpenTemplates = { templates = true })
+                else DayFolderScreen(vm, f, onBack = { folder = null }, modifier = m, onOpenTemplates = { templates = true })
             }
             1 -> WeeklyScreen(vm, m, onOpenReport = { push("report") })
             2 -> ProgressScreen(vm, m, openCalendar = openCalendar, onCalendarOpened = { openCalendar = false })

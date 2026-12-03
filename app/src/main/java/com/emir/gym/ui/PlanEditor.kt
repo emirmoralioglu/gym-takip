@@ -32,6 +32,7 @@ import com.emir.gym.ui.components.AppCard
 import com.emir.gym.ui.components.EmptyState
 import com.emir.gym.ui.components.GymIcons
 import com.emir.gym.ui.components.PrimaryButton
+import com.emir.gym.ui.components.SecondaryButton
 
 private const val MAX_PLAN_SETS = 20
 private const val MAX_PLAN_REPS = 100
@@ -40,7 +41,7 @@ private const val MAX_REST = 3600
 
 /** Planı düzenle: sırala, hareket bilgilerini değiştir, sil (onaylı). */
 @Composable
-fun PlanEditor(vm: GymViewModel, weekday: Int, exercises: List<PlanExercise>, onDone: () -> Unit) {
+fun PlanEditor(vm: GymViewModel, weekday: Int, exercises: List<PlanExercise>, onDone: () -> Unit, onOpenTemplates: (() -> Unit)? = null) {
     var editing by remember { mutableStateOf<PlanExercise?>(null) }
     var deleting by remember { mutableStateOf<PlanExercise?>(null) }
 
@@ -77,6 +78,9 @@ fun PlanEditor(vm: GymViewModel, weekday: Int, exercises: List<PlanExercise>, on
                 }
             }
         }
+    }
+    if (onOpenTemplates != null) {
+        SecondaryButton(stringResource(R.string.tpl_open), onClick = onOpenTemplates, modifier = Modifier.fillMaxWidth())
     }
     PrimaryButton(stringResource(R.string.screens_done), onClick = onDone, modifier = Modifier.fillMaxWidth())
 

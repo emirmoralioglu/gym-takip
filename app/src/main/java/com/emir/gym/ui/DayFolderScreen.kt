@@ -60,7 +60,7 @@ import java.time.LocalDate
 /** Bir hafta gününün klasörü: Plan ve Geçmiş bölümleri. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DayFolderScreen(vm: GymViewModel, weekday: Int, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun DayFolderScreen(vm: GymViewModel, weekday: Int, onBack: () -> Unit, modifier: Modifier = Modifier, onOpenTemplates: (() -> Unit)? = null) {
     val today = LocalDate.now()
     var epochDay by rememberSaveable(weekday) { mutableLongStateOf(FolderLogic.nearestDate(weekday, today).toEpochDay()) }
     val date = LocalDate.ofEpochDay(epochDay)
@@ -109,7 +109,7 @@ fun DayFolderScreen(vm: GymViewModel, weekday: Int, onBack: () -> Unit, modifier
         }
 
         if (editing) {
-            PlanEditor(vm, weekday, plan?.exercises.orEmpty(), onDone = { editing = false })
+            PlanEditor(vm, weekday, plan?.exercises.orEmpty(), onDone = { editing = false }, onOpenTemplates = onOpenTemplates)
             return@ScreenColumn
         }
 

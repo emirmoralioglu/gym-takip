@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tpl_title">Plan şablonları</string>
+    <string name="tpl_open">Plan şablonları</string>
+    <string name="tpl_subtitle">Hazır bir program seç ya da planını kaydet. Geçmiş kayıtların değişmez.</string>
+    <string name="tpl_section_builtin">Hazır programlar</string>
+    <string name="tpl_section_user">Kendi şablonların</string>
+    <string name="tpl_user_empty_title">Henüz şablonun yok</string>
+    <string name="tpl_user_empty_message">Planını şablon olarak kaydedersen istediğin zaman geri yükleyebilirsin.</string>
+    <string name="tpl_stats">%1$d ağırlık günü · %2$d yüzme günü · %3$d hareket</string>
+    <string name="tpl_saved_at">Kaydedildi: %1$s</string>
+    <string name="tpl_broken">Okunamayan şablon</string>
+    <string name="tpl_backup_hint">Otomatik yedekler \"Önceki plan\" adıyla en çok %1$d tane saklanır.</string>
+
+    <string name="tpl_save_current">Mevcut planı şablon olarak kaydet</string>
+    <string name="tpl_save_title">Şablon olarak kaydet</string>
+    <string name="tpl_name_label">Şablon adı</string>
+    <string name="tpl_save">Kaydet</string>
+    <string name="tpl_rename">Yeniden adlandır</string>
+    <string name="tpl_rename_title">Yeniden adlandır</string>
+    <string name="tpl_delete">Sil</string>
+    <string name="tpl_delete_title">Şablonu sil?</string>
+    <string name="tpl_delete_text">\"%1$s\" silinecek. Bu işlem geri alınamaz. Mevcut planın ve geçmiş kayıtların etkilenmez.</string>
+
+    <string name="tpl_apply">Uygula</string>
+    <string name="tpl_apply_title">Plan değişsin mi?</string>
+    <string name="tpl_apply_text">Mevcut planın otomatik olarak Önceki plan adıyla kaydedilir. Geçmiş kayıtların silinmez. Gün ekranında kaydedilmemiş set girdilerin sıfırlanır.</string>
+    <string name="tpl_session_active">Antrenman modu açıkken plan değiştirilemez; önce bitir</string>
+    <string name="tpl_preview_hint">Önizleme: uygulayana kadar planın değişmez.</string>
+    <string name="tpl_type_weight">Ağırlık</string>
+    <string name="tpl_type_swim">Yüzme</string>
+    <string name="tpl_type_rest">Dinlenme</string>
+    <string name="tpl_ex_line">%1$s · %2$d×%3$d · %4$d sn</string>
+    <string name="tpl_day_line">%1$s · %2$s</string>
+
+    <string name="tpl_applied">Plan değişti: %1$s</string>
+    <string name="tpl_saved">Şablon kaydedildi</string>
+    <string name="tpl_renamed">Ad değişti</string>
+    <string name="tpl_deleted">Şablon silindi</string>
+    <string name="tpl_err_name_empty">Şablon adı boş olamaz</string>
+    <string name="tpl_err_name_long">Şablon adı en fazla %1$d karakter olabilir</string>
+    <string name="tpl_err_name_taken">Bu adda bir şablonun zaten var; başka bir ad yaz</string>
+    <string name="tpl_err_name_reserved">Bu ad otomatik yedekler için ayrılmış; başka bir ad yaz</string>
+    <string name="tpl_err_limit">En fazla %1$d şablonun olabilir; önce birini sil</string>
+    <string name="tpl_err_busy">İşlem sürüyor, biraz bekle</string>
+    <string name="tpl_err_invalid">Şablon geçersiz: %1$s</string>
+    <string name="tpl_err_not_found">Şablon bulunamadı</string>
+    <string name="tpl_err_failed">Şablon işlemi başarısız, plan değişmedi: %1$s</string>
+    <string name="tpl_err_failed_plain">Şablon işlemi başarısız: %1$s</string>
+</resources>
