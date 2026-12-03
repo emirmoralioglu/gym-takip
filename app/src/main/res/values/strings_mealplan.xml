@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mp_open_title">Öğün planı</string>
+    <string name="mp_open_sub">Haftalık plan ve alışveriş listesi</string>
+    <string name="mp_title">Öğün planı</string>
+    <string name="mp_goals">Günlük hedef: %1$s kcal · %2$s</string>
+    <string name="mp_goal_protein">protein %1$d g</string>
+    <string name="mp_goal_protein_none">protein hedefi yok</string>
+    <string name="mp_no_kcal">Plan için önce günlük kalori hedefini ayarlardan gir.</string>
+    <string name="mp_open_settings">Hedefleri aç</string>
+    <string name="mp_prefs_title">Yemek tercihleri / alerjiler</string>
+    <string name="mp_prefs_hint">Örn. vejetaryen, fıstık alerjisi, balık sevmem</string>
+    <string name="mp_prefs_send_note">Bu metin, seçili yapay zekâ sağlayıcısına gönderilir. Kişisel bilgi yazma.</string>
+    <string name="mp_create">Plan oluştur</string>
+    <string name="mp_recreate">Planı yenile</string>
+    <string name="mp_loading">Plan hazırlanıyor…</string>
+    <string name="mp_remaining">Kalan istek hakkı: %1$d</string>
+    <string name="mp_err_parse">Plan okunamadı (yanıt bozuk ya da eksik). Eski planın korundu; tekrar dene.</string>
+    <string name="mp_err_no_key">API anahtarı girilmemiş.</string>
+    <string name="mp_open_assistant">Asistan ayarlarını aç</string>
+    <string name="mp_confirm_title">Plan yenilensin mi?</string>
+    <string name="mp_confirm_text">Yeni plan gelince mevcut plan değişir ve alışveriş listesindeki işaretler sıfırlanır. Bir istek hakkı harcanır.</string>
+    <string name="mp_confirm_ok">Yenile</string>
+    <string name="mp_empty">Henüz plan yok. Tercihlerini yazıp \"Plan oluştur\"a dokun.</string>
+    <string name="mp_meal_line">%1$d kcal · %2$d g protein</string>
+    <string name="mp_day_total">Gün toplamı: %1$d kcal · %2$d g protein</string>
+    <string name="mp_shop_title">Alışveriş listesi</string>
+    <string name="mp_shop_progress">%1$d / %2$d işaretli</string>
+    <string name="mp_shop_clear">İşaretlileri temizle</string>
+    <string name="mp_shop_share">Listeyi paylaş</string>
+    <string name="mp_shop_share_title">Alışveriş listesi</string>
+    <string name="mp_medical">Tıbbi tavsiye değildir. Plan yalnızca öneridir; sağlık durumun için uzmana danış.</string>
+    <string-array name="mp_days">
+        <item>Pazartesi</item>
+        <item>Salı</item>
+        <item>Çarşamba</item>
+        <item>Perşembe</item>
+        <item>Cuma</item>
+        <item>Cumartesi</item>
+        <item>Pazar</item>
+    </string-array>
+</resources>

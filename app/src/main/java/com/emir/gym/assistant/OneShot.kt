@@ -28,6 +28,7 @@ object OneShot {
         debuggable: Boolean,
         system: String,
         prompt: String,
+        maxTokens: Int = MAX_TOKENS,
     ): OneShotResult {
         try {
             if (key == null) return OneShotResult.Err(ErrorMapper.noKey())
@@ -45,7 +46,7 @@ object OneShot {
                         system = system,
                         messages = listOf(ChatMessage(Role.USER, listOf(Block.Text(prompt)))),
                         tools = emptyList(),
-                        maxTokens = MAX_TOKENS,
+                        maxTokens = maxTokens,
                         effort = if (cfg.provider == ProviderId.ANTHROPIC) "low" else null,
                     )
                 )
